@@ -1,4 +1,3 @@
-
 package com.nookaraju.pennywise.ui.screens
 
 import androidx.compose.foundation.background
@@ -16,25 +15,47 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.nookaraju.pennywise.ui.viewmodel.PennyWiseViewModel
+import com.nookaraju.pennywise.data.validation.FinancialValidator
 import com.nookaraju.pennywise.ui.theme.*
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
-private data class CategoryBudget(
-    val category: String,
-    val spent: Double,
-    val limit: Double
-)
+// Format money using UK currency
+private fun formatBudgetMoney(amountInPence: Long): String {
 
-private fun formatMoney(amount: Double): String {
-    return String.format(Locale.UK, "£%,.2f", amount)
+    return NumberFormat
+        .getCurrencyInstance(Locale.UK)
+        .format(BigDecimal.valueOf(amountInPence, 2))
+}
+
+// Format budget percentage
+private fun formatBudgetPercentage(value: Double): String {
+
+    return NumberFormat.getNumberInstance(Locale.UK).apply {
+        maximumFractionDigits = 1
+    }.format(value)
 }
 
 @Composable
-fun BudgetScreen() {
+fun BudgetScreen(
+    pennyWiseViewModel: PennyWiseViewModel = viewModel()
+) {
 
-    var monthlyBudget by rememberSaveable {
-        mutableStateOf(1000.0)
-    }
+    val uiState by pennyWiseViewModel.uiState
+        .collectAsStateWithLifecycle()
+
+    val isSaving by pennyWiseViewModel.isSaving
+        .collectAsStateWithLifecycle()
+
+    val errorMessage by pennyWiseViewModel.errorMessage
+        .collectAsStateWithLifecycle()
 
     var showEditDialog by rememberSaveable {
         mutableStateOf(false)
@@ -44,27 +65,42 @@ fun BudgetScreen() {
         mutableStateOf("")
     }
 
-    // Temporary sample data for Sprint 2
-    val totalSpent = 750.0
+    var successMessage by rememberSaveable {
+        mutableStateOf(false)
+    }
 
-    val remainingBudget = monthlyBudget - totalSpent
+    LaunchedEffect(Unit) {
+        pennyWiseViewModel.refreshMonth()
+    }
 
-    val budgetProgress =
-        (totalSpent / monthlyBudget).toFloat()
+    val monthlyBudget = uiState.monthlyBudgetInPence
 
-    val percentageUsed =
-        (budgetProgress * 100).toInt()
+    val totalSpent = uiState.monthlyExpensesInPence
 
-    val categoryBudgets = listOf(
-        CategoryBudget("Housing", 650.0, 700.0),
-        CategoryBudget("Shopping", 45.0, 100.0),
-        CategoryBudget("Food", 30.0, 100.0),
-        CategoryBudget("Travel", 25.0, 100.0)
+    val remainingBudget = uiState.remainingBudgetInPence
+
+    val budgetProgress = if (monthlyBudget > 0) {
+        totalSpent.toDouble() / monthlyBudget.toDouble()
+    } else {
+        0.0
+    }
+
+    val percentageUsed = formatBudgetPercentage(
+        budgetProgress * 100
     )
 
+    val categorySpending = uiState.categorySpending
+        .entries
+        .sortedByDescending { it.value }
+
+    val currentMonth = SimpleDateFormat(
+        "MMMM yyyy",
+        Locale.UK
+    ).format(Date())
+
     val progressColor = when {
-        budgetProgress >= 1f -> ExpenseRed
-        budgetProgress >= 0.9f -> Amber
+        budgetProgress >= 1.0 -> ExpenseRed
+        budgetProgress >= 0.9 -> Amber
         else -> Teal
     }
 
@@ -80,6 +116,7 @@ fun BudgetScreen() {
 
         // Screen heading
         Column {
+
             Text(
                 text = "Budget",
                 style = MaterialTheme.typography.headlineLarge
@@ -90,6 +127,44 @@ fun BudgetScreen() {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        // Loading state
+        if (uiState.isLoading) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(40.dp),
+                contentAlignment = Alignment.Center
+            ) {
+
+                CircularProgressIndicator(color = Teal)
+            }
+
+            return@Column
+        }
+
+        // Database loading error
+        if (uiState.hasLoadError) {
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+
+                Text(
+                    text = "Unable to load budget information. " +
+                            "Please restart the application.",
+                    modifier = Modifier.padding(20.dp),
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+
+            return@Column
         }
 
         // Monthly budget overview
@@ -112,14 +187,22 @@ fun BudgetScreen() {
                 )
 
                 Text(
-                    text = formatMoney(monthlyBudget),
+                    text = currentMonth,
+                    color = Color(0xFFCBD5E1),
+                    style = MaterialTheme.typography.bodySmall
+                )
+
+                Text(
+                    text = formatBudgetMoney(monthlyBudget),
                     style = MaterialTheme.typography.displayLarge,
                     color = Color.White
                 )
 
                 LinearProgressIndicator(
                     progress = {
-                        budgetProgress.coerceIn(0f, 1f)
+                        budgetProgress
+                            .coerceIn(0.0, 1.0)
+                            .toFloat()
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -134,7 +217,7 @@ fun BudgetScreen() {
                 ) {
 
                     Text(
-                        text = "${formatMoney(totalSpent)} spent",
+                        text = "${formatBudgetMoney(totalSpent)} spent",
                         color = Color.White,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -148,7 +231,7 @@ fun BudgetScreen() {
             }
         }
 
-        // Spent and remaining cards
+        // Spent and remaining budget cards
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -156,7 +239,7 @@ fun BudgetScreen() {
 
             BudgetSummaryCard(
                 title = "Total Spent",
-                amount = formatMoney(totalSpent),
+                amount = formatBudgetMoney(totalSpent),
                 amountColor = ExpenseRed,
                 modifier = Modifier.weight(1f)
             )
@@ -166,8 +249,8 @@ fun BudgetScreen() {
                     "Over Budget"
                 else
                     "Remaining",
-                amount = formatMoney(
-                    kotlin.math.abs(remainingBudget)
+                amount = formatBudgetMoney(
+                    abs(remainingBudget)
                 ),
                 amountColor = if (remainingBudget < 0)
                     ExpenseRed
@@ -180,13 +263,27 @@ fun BudgetScreen() {
         // Edit budget button
         Button(
             onClick = {
-                newBudget = monthlyBudget.toString()
+
+                pennyWiseViewModel.clearError()
+
+                successMessage = false
+
+                newBudget = BigDecimal
+                    .valueOf(monthlyBudget, 2)
+                    .stripTrailingZeros()
+                    .toPlainString()
+
                 showEditDialog = true
             },
+
+            enabled = !isSaving,
+
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),
+
             shape = RoundedCornerShape(16.dp),
+
             colors = ButtonDefaults.buttonColors(
                 containerColor = Teal,
                 contentColor = Navy
@@ -199,21 +296,102 @@ fun BudgetScreen() {
             )
         }
 
-        // Category budgets
+        // Successful budget update
+        if (successMessage) {
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Teal.copy(alpha = 0.12f)
+                )
+            ) {
+
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    Text(
+                        text = "Monthly budget updated successfully.",
+                        color = Teal,
+                        modifier = Modifier.weight(1f),
+                        fontWeight = FontWeight.Medium
+                    )
+
+                    TextButton(
+                        onClick = {
+                            successMessage = false
+                        }
+                    ) {
+
+                        Text("Dismiss")
+                    }
+                }
+            }
+        }
+
+        // Dynamic category spending
         Text(
-            text = "Category Budgets",
+            text = "Category Spending",
             style = MaterialTheme.typography.titleLarge
         )
 
         Text(
-            text = "Sample category allocations",
+            text = "Actual spending by category this month",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        categoryBudgets.forEach { item ->
+        // Empty category state
+        if (categorySpending.isEmpty()) {
 
-            CategoryBudgetCard(item)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.surface
+                )
+            ) {
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    horizontalAlignment =
+                        Alignment.CenterHorizontally,
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
+
+                    Text(
+                        text = "No expenses recorded",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Text(
+                        text = "Your category spending will appear " +
+                                "here when you add expenses.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+        } else {
+
+            categorySpending.forEach { item ->
+
+                CategorySpendingCard(
+                    category = item.key,
+                    spentInPence = item.value,
+                    totalSpentInPence = totalSpent,
+                    monthlyBudgetInPence = monthlyBudget
+                )
+            }
         }
 
         // Budget status
@@ -221,7 +399,8 @@ fun BudgetScreen() {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = progressColor.copy(alpha = 0.12f)
+                containerColor =
+                    progressColor.copy(alpha = 0.12f)
             )
         ) {
 
@@ -237,21 +416,29 @@ fun BudgetScreen() {
 
                 Text(
                     text = when {
+
                         remainingBudget < 0 ->
                             "You have exceeded your monthly budget by " +
-                                    formatMoney(-remainingBudget) + "."
+                                    formatBudgetMoney(
+                                        -remainingBudget
+                                    ) + "."
 
-                        remainingBudget == 0.0 ->
+                        remainingBudget == 0L ->
                             "You have reached your monthly budget limit."
 
-                        budgetProgress >= 0.9f ->
+                        budgetProgress >= 0.9 ->
                             "You are close to your monthly budget limit. " +
                                     "Monitor your remaining expenses."
+
+                        totalSpent == 0L ->
+                            "You have not recorded any expenses " +
+                                    "this month."
 
                         else ->
                             "You are within your monthly budget. " +
                                     "Keep tracking your expenses!"
                     },
+
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -261,13 +448,17 @@ fun BudgetScreen() {
     // Edit monthly budget dialog
     if (showEditDialog) {
 
-        val validBudget = newBudget.toDoubleOrNull()?.let {
-            it.isFinite() && it > 0
-        } ?: false
+        // Use shared financial validation
+        val validAmount =
+            FinancialValidator.parseAmount(newBudget)
 
         AlertDialog(
             onDismissRequest = {
-                showEditDialog = false
+
+                if (!isSaving) {
+                    showEditDialog = false
+                    pennyWiseViewModel.clearError()
+                }
             },
 
             title = {
@@ -277,54 +468,151 @@ fun BudgetScreen() {
             text = {
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement =
+                        Arrangement.spacedBy(12.dp)
                 ) {
 
-                    Text("Enter your new monthly spending limit.")
+                    Text(
+                        "Enter your new monthly spending limit."
+                    )
 
                     OutlinedTextField(
                         value = newBudget,
+
                         onValueChange = { value ->
-                            if (value.matches(
-                                    Regex("[0-9]{0,9}(\\.[0-9]{0,2})?")
-                                )) {
+
+                            // Use shared amount input rules
+                            if (
+                                FinancialValidator
+                                    .isValidAmountInput(value)
+                            ) {
+
                                 newBudget = value
+
+                                pennyWiseViewModel.clearError()
                             }
                         },
+
                         label = {
                             Text("Monthly Budget")
                         },
+
                         prefix = {
-                            Text("£")
+                            Text("\u00A3")
                         },
+
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal
                         ),
-                        singleLine = true
+
+                        singleLine = true,
+
+                        enabled = !isSaving,
+
+                        isError =
+                            newBudget.isNotEmpty() &&
+                                    validAmount == null,
+
+                        supportingText = {
+
+                            if (
+                                newBudget.isNotEmpty() &&
+                                validAmount == null
+                            ) {
+
+                                Text(
+                                    "Enter a valid amount greater than zero."
+                                )
+                            }
+                        }
                     )
+
+                    Text(
+                        text = "Your budget will be saved on this device " +
+                                "and applied across all PennyWise screens.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    // Safe error message
+                    if (errorMessage != null) {
+
+                        Text(
+                            text = errorMessage.orEmpty(),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    // Saving indicator
+                    if (isSaving) {
+
+                        Row(
+                            verticalAlignment =
+                                Alignment.CenterVertically,
+                            horizontalArrangement =
+                                Arrangement.spacedBy(12.dp)
+                        ) {
+
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                color = Teal,
+                                strokeWidth = 2.dp
+                            )
+
+                            Text("Saving budget...")
+                        }
+                    }
                 }
             },
 
             confirmButton = {
 
                 TextButton(
-                    enabled = validBudget,
+                    enabled =
+                        validAmount != null && !isSaving,
+
                     onClick = {
-                        monthlyBudget = newBudget.toDouble()
-                        showEditDialog = false
+
+                        validAmount?.let { amount ->
+
+                            pennyWiseViewModel.updateBudget(
+                                amountInPence = amount,
+
+                                onSuccess = {
+
+                                    showEditDialog = false
+
+                                    successMessage = true
+                                }
+                            )
+                        }
                     }
                 ) {
-                    Text("Update")
+
+                    Text(
+                        if (isSaving)
+                            "Saving..."
+                        else
+                            "Update"
+                    )
                 }
             },
 
             dismissButton = {
 
                 TextButton(
+                    enabled = !isSaving,
+
                     onClick = {
+
                         showEditDialog = false
+
+                        pennyWiseViewModel.clearError()
                     }
                 ) {
+
                     Text("Cancel")
                 }
             }
@@ -332,6 +620,7 @@ fun BudgetScreen() {
     }
 }
 
+// Reusable budget summary card
 @Composable
 private fun BudgetSummaryCard(
     title: String,
@@ -369,18 +658,32 @@ private fun BudgetSummaryCard(
     }
 }
 
+// Reusable category spending card
 @Composable
-private fun CategoryBudgetCard(
-    item: CategoryBudget
+private fun CategorySpendingCard(
+    category: String,
+    spentInPence: Long,
+    totalSpentInPence: Long,
+    monthlyBudgetInPence: Long
 ) {
 
-    val progress = (item.spent / item.limit).toFloat()
+    val spendingShare = if (totalSpentInPence > 0) {
+        spentInPence.toDouble() /
+                totalSpentInPence.toDouble()
+    } else {
+        0.0
+    }
 
-    val remaining = item.limit - item.spent
+    val budgetShare = if (monthlyBudgetInPence > 0) {
+        spentInPence.toDouble() /
+                monthlyBudgetInPence.toDouble()
+    } else {
+        0.0
+    }
 
     val barColor = when {
-        progress >= 1f -> ExpenseRed
-        progress >= 0.9f -> Amber
+        budgetShare >= 1.0 -> ExpenseRed
+        budgetShare >= 0.9 -> Amber
         else -> Teal
     }
 
@@ -402,22 +705,60 @@ private fun CategoryBudgetCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Text(
-                    text = item.category,
-                    modifier = Modifier.weight(1f),
-                    fontWeight = FontWeight.SemiBold
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            color = Teal.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(12.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+
+                    Text(
+                        text = category
+                            .take(1)
+                            .uppercase(Locale.UK),
+                        color = Teal,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(
+                    modifier = Modifier.width(12.dp)
                 )
 
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
+                    Text(
+                        text = category,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Text(
+                        text = formatBudgetPercentage(
+                            spendingShare * 100
+                        ) + "% of monthly expenses",
+                        style = MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 Text(
-                    text = "${formatMoney(item.spent)} / " +
-                            formatMoney(item.limit),
-                    style = MaterialTheme.typography.bodySmall
+                    text = formatBudgetMoney(spentInPence),
+                    fontWeight = FontWeight.SemiBold,
+                    color = ExpenseRed
                 )
             }
 
             LinearProgressIndicator(
                 progress = {
-                    progress.coerceIn(0f, 1f)
+                    budgetShare
+                        .coerceIn(0.0, 1.0)
+                        .toFloat()
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -427,10 +768,9 @@ private fun CategoryBudgetCard(
             )
 
             Text(
-                text = if (remaining >= 0)
-                    "${formatMoney(remaining)} remaining"
-                else
-                    "${formatMoney(-remaining)} over budget",
+                text = formatBudgetPercentage(
+                    budgetShare * 100
+                ) + "% of your monthly budget",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

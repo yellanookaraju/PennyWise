@@ -1,5 +1,4 @@
-
-package com.nookaraju.pennywise.ui.screens
+﻿package com.nookaraju.pennywise.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -17,75 +16,80 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.nookaraju.pennywise.ui.theme.*
+import com.nookaraju.pennywise.data.local.entity.TransactionEntity
+import com.nookaraju.pennywise.data.validation.FinancialValidator
+import java.math.BigDecimal
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTransactionScreen(
-    onCancel: () -> Unit = {}
+    isSaving: Boolean = false,
+    onCancel: () -> Unit = {},
+    initialTransaction: TransactionEntity? = null,
+    onSaveTransaction: (
+        String,
+        Long,
+        String,
+        String,
+        String
+    ) -> Unit
 ) {
 
-    var transactionType by rememberSaveable {
-        mutableStateOf("Expense")
+    // Identify whether the form is in Add or Edit mode
+    val isEditMode = initialTransaction != null
+    val transactionId = initialTransaction?.id
+
+    // Transaction form state
+    var transactionType by rememberSaveable(transactionId) {
+        mutableStateOf(initialTransaction?.type ?: "Expense")
     }
 
-    var amount by rememberSaveable {
-        mutableStateOf("")
+    var amount by rememberSaveable(transactionId) {
+        mutableStateOf(
+            initialTransaction?.let {
+                BigDecimal.valueOf(it.amountInPence, 2)
+                    .toPlainString()
+            } ?: ""
+        )
     }
 
-    var description by rememberSaveable {
-        mutableStateOf("")
+    var description by rememberSaveable(transactionId) {
+        mutableStateOf(initialTransaction?.description ?: "")
     }
 
-    var category by rememberSaveable {
-        mutableStateOf("")
+    var category by rememberSaveable(transactionId) {
+        mutableStateOf(initialTransaction?.category ?: "")
     }
 
-    var notes by rememberSaveable {
-        mutableStateOf("")
+    var notes by rememberSaveable(transactionId) {
+        mutableStateOf(initialTransaction?.notes ?: "")
     }
 
     var expanded by remember {
         mutableStateOf(false)
     }
 
-    var showConfirmation by rememberSaveable {
-        mutableStateOf(false)
-    }
+    // Retrieve supported categories from shared validator
+    val categories =
+        FinancialValidator.categoriesFor(transactionType)
 
-    val expenseCategories = listOf(
-        "Food",
-        "Shopping",
-        "Travel",
-        "Housing",
-        "Bills",
-        "Entertainment",
-        "Health",
-        "Education",
-        "Other"
-    )
+    // Convert pounds into integer pence safely
+    val amountInPence =
+        FinancialValidator.parseAmount(amount)
 
-    val incomeCategories = listOf(
-        "Salary",
-        "Freelance",
-        "Business",
-        "Gift",
-        "Other"
-    )
-
-    val categories = if (transactionType == "Income") {
-        incomeCategories
-    } else {
-        expenseCategories
-    }
-
-    val validAmount = amount.toDoubleOrNull()?.let {
-        it.isFinite() && it > 0
-    } ?: false
-
+    // Validate transaction details using shared rules
     val isFormValid =
-        validAmount &&
-                description.isNotBlank() &&
-                category.isNotBlank()
+        amountInPence != null &&
+        FinancialValidator.isValidType(transactionType) &&
+        description.isNotBlank() &&
+        description.trim().length <=
+                FinancialValidator.MAX_DESCRIPTION_LENGTH &&
+        FinancialValidator.isValidCategory(
+            transactionType,
+            category
+        ) &&
+        notes.trim().length <=
+                FinancialValidator.MAX_NOTES_LENGTH
 
     Column(
         modifier = Modifier
@@ -100,13 +104,20 @@ fun AddTransactionScreen(
 
         // Screen heading
         Column {
+
             Text(
-                text = "Add Transaction",
+                text = if (isEditMode)
+                    "Edit Transaction"
+                else
+                    "Add Transaction",
                 style = MaterialTheme.typography.headlineLarge
             )
 
             Text(
-                text = "Record your income or expenses",
+                text = if (isEditMode)
+                    "Update your saved transaction"
+                else
+                    "Record your income or expenses",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -118,13 +129,16 @@ fun AddTransactionScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
-            listOf("Income", "Expense").forEach { type ->
+            FinancialValidator.transactionTypes.forEach { type ->
 
                 Button(
                     onClick = {
-                        transactionType = type
-                        category = ""
+                        if (transactionType != type) {
+                            transactionType = type
+                            category = ""
+                        }
                     },
+                    enabled = !isSaving,
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
@@ -142,11 +156,12 @@ fun AddTransactionScreen(
                                 MaterialTheme.colorScheme.onSurface
                     )
                 ) {
+
                     Text(
                         text = if (type == "Income")
-                            "↗ Income"
+                            "\u2197 Income"
                         else
-                            "↘ Expense"
+                            "\u2198 Expense"
                     )
                 }
             }
@@ -160,6 +175,7 @@ fun AddTransactionScreen(
                 containerColor = Navy
             )
         ) {
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -175,31 +191,45 @@ fun AddTransactionScreen(
 
                 OutlinedTextField(
                     value = amount,
+
                     onValueChange = { value ->
-                        if (value.matches(
-                                Regex("[0-9]{0,9}(\\.[0-9]{0,2})?")
-                            )) {
+
+                        // Apply shared amount input validation
+                        if (
+                            FinancialValidator.isValidAmountInput(value)
+                        ) {
                             amount = value
                         }
                     },
+
+                    enabled = !isSaving,
+
                     modifier = Modifier.fillMaxWidth(),
+
                     prefix = {
+
                         Text(
-                            text = "£",
+                            text = "\u00A3",
                             color = Color.White
                         )
                     },
+
                     placeholder = {
+
                         Text(
                             text = "0.00",
                             color = Color(0xFF94A3B8)
                         )
                     },
+
                     textStyle = MaterialTheme.typography.headlineLarge,
+
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Decimal
                     ),
+
                     singleLine = true,
+
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
@@ -207,12 +237,13 @@ fun AddTransactionScreen(
                         focusedBorderColor = Teal,
                         unfocusedBorderColor = Color(0xFF475569)
                     ),
+
                     shape = RoundedCornerShape(14.dp)
                 )
             }
         }
 
-        // Description
+        // Transaction description
         Text(
             text = "Description",
             style = MaterialTheme.typography.titleMedium
@@ -220,14 +251,28 @@ fun AddTransactionScreen(
 
         OutlinedTextField(
             value = description,
+
             onValueChange = {
-                description = it
+
+                // Apply shared description length limit
+                if (
+                    it.length <=
+                    FinancialValidator.MAX_DESCRIPTION_LENGTH
+                ) {
+                    description = it
+                }
             },
+
+            enabled = !isSaving,
+
             modifier = Modifier.fillMaxWidth(),
+
             placeholder = {
                 Text("e.g. Weekly groceries")
             },
+
             singleLine = true,
+
             shape = RoundedCornerShape(14.dp)
         )
 
@@ -239,31 +284,45 @@ fun AddTransactionScreen(
 
         ExposedDropdownMenuBox(
             expanded = expanded,
+
             onExpandedChange = {
-                expanded = !expanded
+
+                if (!isSaving) {
+                    expanded = !expanded
+                }
             }
         ) {
 
             OutlinedTextField(
                 value = category,
+
                 onValueChange = {},
+
+                enabled = !isSaving,
+
                 readOnly = true,
+
                 modifier = Modifier
                     .fillMaxWidth()
-                    .menuAnchor(),
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = !isSaving),
+
                 placeholder = {
                     Text("Select category")
                 },
+
                 trailingIcon = {
+
                     ExposedDropdownMenuDefaults.TrailingIcon(
                         expanded = expanded
                     )
                 },
+
                 shape = RoundedCornerShape(14.dp)
             )
 
             ExposedDropdownMenu(
                 expanded = expanded,
+
                 onDismissRequest = {
                     expanded = false
                 }
@@ -275,6 +334,7 @@ fun AddTransactionScreen(
                         text = {
                             Text(item)
                         },
+
                         onClick = {
                             category = item
                             expanded = false
@@ -284,7 +344,7 @@ fun AddTransactionScreen(
             }
         }
 
-        // Optional notes
+        // Optional transaction notes
         Text(
             text = "Notes (Optional)",
             style = MaterialTheme.typography.titleMedium
@@ -292,78 +352,113 @@ fun AddTransactionScreen(
 
         OutlinedTextField(
             value = notes,
+
             onValueChange = {
-                notes = it
+
+                // Apply shared notes length limit
+                if (
+                    it.length <=
+                    FinancialValidator.MAX_NOTES_LENGTH
+                ) {
+                    notes = it
+                }
             },
+
+            enabled = !isSaving,
+
             modifier = Modifier.fillMaxWidth(),
+
             placeholder = {
                 Text("Add additional details")
             },
+
             minLines = 3,
+
             shape = RoundedCornerShape(14.dp)
         )
 
-        // Save transaction
+        // Save or update transaction
         Button(
             onClick = {
-                showConfirmation = true
+
+                val pence = amountInPence
+
+                if (
+                    pence != null &&
+                    isFormValid &&
+                    !isSaving
+                ) {
+
+                    expanded = false
+
+                    onSaveTransaction(
+                        transactionType,
+                        pence,
+                        description.trim(),
+                        category,
+                        notes.trim()
+                    )
+                }
             },
-            enabled = isFormValid,
+
+            enabled = isFormValid && !isSaving,
+
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
+
             shape = RoundedCornerShape(16.dp),
+
             colors = ButtonDefaults.buttonColors(
                 containerColor = Teal,
                 contentColor = Navy
             )
         ) {
-            Text(
-                text = "Save Transaction",
-                fontWeight = FontWeight.SemiBold
-            )
+
+            if (isSaving) {
+
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.dp
+                )
+
+                Spacer(
+                    modifier = Modifier.width(10.dp)
+                )
+
+                Text(
+                    if (isEditMode)
+                        "Updating..."
+                    else
+                        "Saving..."
+                )
+
+            } else {
+
+                Text(
+                    text = if (isEditMode)
+                        "Update Transaction"
+                    else
+                        "Save Transaction",
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
+        // Cancel transaction
         OutlinedButton(
             onClick = onCancel,
+
+            enabled = !isSaving,
+
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
+
             shape = RoundedCornerShape(16.dp)
         ) {
+
             Text("Cancel")
         }
-    }
-
-    // Temporary confirmation for Sprint 2
-    if (showConfirmation) {
-
-        AlertDialog(
-            onDismissRequest = {
-                showConfirmation = false
-            },
-            title = {
-                Text("Transaction Preview")
-            },
-            text = {
-                Text(
-                    "Type: $transactionType\n" +
-                            "Amount: £$amount\n" +
-                            "Description: $description\n" +
-                            "Category: $category\n" +
-                            "Notes: $notes\n\n" +
-                            "Database storage will be added in Sprint 3."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showConfirmation = false
-                    }
-                ) {
-                    Text("OK")
-                }
-            }
-        )
     }
 }

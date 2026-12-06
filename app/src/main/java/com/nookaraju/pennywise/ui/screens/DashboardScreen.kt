@@ -1,4 +1,3 @@
-
 package com.nookaraju.pennywise.ui.screens
 
 import androidx.compose.foundation.background
@@ -7,18 +6,102 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nookaraju.pennywise.ui.theme.*
+import com.nookaraju.pennywise.ui.viewmodel.PennyWiseViewModel
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun DashboardScreen(
-    onAddTransaction: () -> Unit = {}
+    onAddTransaction: () -> Unit = {},
+    pennyWiseViewModel: PennyWiseViewModel = viewModel()
 ) {
+
+    // Observe real financial data from Room
+    val uiState by pennyWiseViewModel.uiState
+        .collectAsStateWithLifecycle()
+
+    val isSaving by pennyWiseViewModel.isSaving
+        .collectAsStateWithLifecycle()
+
+    val isDataAvailable =
+        !uiState.isLoading && !uiState.hasLoadError
+
+    // Overall financial calculations
+    val totalIncome = uiState.totalIncomeInPence
+
+    val totalExpenses = uiState.totalExpensesInPence
+
+    val totalBalance = uiState.balanceInPence
+
+    // Current month budget calculations
+    val monthlyBudget = uiState.monthlyBudgetInPence
+
+    val monthlyExpenses = uiState.monthlyExpensesInPence
+
+    val remainingBudget = uiState.remainingBudgetInPence
+
+    // Calculate budget utilisation
+    val budgetRatio = if (monthlyBudget > 0) {
+
+        monthlyExpenses.toDouble() /
+                monthlyBudget.toDouble()
+
+    } else {
+        0.0
+    }
+
+    val budgetProgress = budgetRatio
+        .coerceIn(0.0, 1.0)
+        .toFloat()
+
+    val budgetPercentage = NumberFormat
+        .getPercentInstance(Locale.UK)
+        .apply {
+            maximumFractionDigits = 1
+        }
+        .format(budgetRatio)
+
+    // Budget status colour
+    val budgetColor = when {
+
+        budgetRatio >= 1.0 -> ExpenseRed
+
+        budgetRatio >= 0.9 -> Amber
+
+        else -> Teal
+    }
+
+    // Retrieve the latest five transactions
+    val recentTransactions = remember(uiState.transactions) {
+
+        uiState.transactions
+            .sortedWith(
+                compareByDescending<
+                    com.nookaraju.pennywise.data.local.entity.TransactionEntity
+                > { it.date }
+                    .thenByDescending { it.id }
+            )
+            .take(5)
+    }
+
+    // Current month label
+    val currentMonth = SimpleDateFormat(
+        "MMMM yyyy",
+        Locale.UK
+    ).format(Date())
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -31,12 +114,15 @@ fun DashboardScreen(
 
         // Header
         Column {
+
             Row {
+
                 Text(
                     text = "Penny",
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold
                 )
+
                 Text(
                     text = "Wise",
                     style = MaterialTheme.typography.headlineLarge,
@@ -52,7 +138,7 @@ fun DashboardScreen(
             )
         }
 
-        // Balance card
+        // Dynamic balance card
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -60,18 +146,32 @@ fun DashboardScreen(
                 containerColor = Navy
             )
         ) {
+
             Column(
                 modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+
                 Text(
                     text = "Total Balance",
                     color = Color(0xFFCBD5E1)
                 )
 
                 Text(
-                    text = "£2,450.00",
-                    color = Color.White,
+                    text = if (isDataAvailable) {
+
+                        formatDashboardCurrency(totalBalance)
+
+                    } else {
+                        "--"
+                    },
+                    color = if (
+                        isDataAvailable && totalBalance < 0
+                    ) {
+                        Color(0xFFFCA5A5)
+                    } else {
+                        Color.White
+                    },
                     style = MaterialTheme.typography.displayLarge
                 )
 
@@ -82,15 +182,24 @@ fun DashboardScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth()
                 ) {
+
                     Column(
                         modifier = Modifier.weight(1f)
                     ) {
+
                         Text(
-                            text = "↗ Income",
+                            text = "\u2197 Income",
                             color = Color(0xFF86EFAC)
                         )
+
                         Text(
-                            text = "£3,200.00",
+                            text = if (isDataAvailable) {
+
+                                formatDashboardCurrency(totalIncome)
+
+                            } else {
+                                "--"
+                            },
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -99,21 +208,35 @@ fun DashboardScreen(
                     Column(
                         modifier = Modifier.weight(1f)
                     ) {
+
                         Text(
-                            text = "↘ Expenses",
+                            text = "\u2198 Expenses",
                             color = Color(0xFFFCA5A5)
                         )
+
                         Text(
-                            text = "£750.00",
+                            text = if (isDataAvailable) {
+
+                                formatDashboardCurrency(totalExpenses)
+
+                            } else {
+                                "--"
+                            },
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
+
+                Text(
+                    text = "All-time financial summary",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF94A3B8)
+                )
             }
         }
 
-        // Monthly budget card
+        // Dynamic monthly budget card
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -121,48 +244,160 @@ fun DashboardScreen(
                 containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
+
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    Text(
+                        text = "Monthly Budget",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Text(
+                        text = if (isDataAvailable) {
+
+                            "$budgetPercentage used"
+
+                        } else {
+                            "--"
+                        },
+                        color = if (isDataAvailable) {
+
+                            budgetColor
+
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
                 Text(
-                    text = "Monthly Budget",
-                    style = MaterialTheme.typography.titleMedium
+                    text = currentMonth,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+
                     Text(
-                        text = "£750 spent",
-                        color = Teal,
+                        text = if (isDataAvailable) {
+
+                            "${formatDashboardCurrency(monthlyExpenses)} spent"
+
+                        } else {
+                            "-- spent"
+                        },
+                        color = budgetColor,
                         fontWeight = FontWeight.Bold
                     )
 
-                    Text(text = "£1,000")
+                    Text(
+                        text = if (isDataAvailable) {
+
+                            formatDashboardCurrency(monthlyBudget)
+
+                        } else {
+                            "--"
+                        }
+                    )
                 }
 
                 LinearProgressIndicator(
-                    progress = { 0.75f },
+                    progress = {
+                        if (isDataAvailable) {
+                            budgetProgress
+                        } else {
+                            0f
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp),
-                    color = Teal,
+                    color = budgetColor,
                     trackColor = BorderGray
                 )
 
                 Text(
-                    text = "£250 remaining",
+                    text = when {
+
+                        !isDataAvailable -> {
+                            "Budget information unavailable"
+                        }
+
+                        remainingBudget < 0 -> {
+                            "${formatDashboardCurrency(-remainingBudget)} over budget"
+                        }
+
+                        else -> {
+                            "${formatDashboardCurrency(remainingBudget)} remaining"
+                        }
+                    },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (
+                        isDataAvailable && remainingBudget < 0
+                    ) {
+                        ExpenseRed
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
+
+                // Display budget warnings
+                if (isDataAvailable) {
+
+                    when {
+
+                        budgetRatio > 1.0 -> {
+
+                            Text(
+                                text = "You have exceeded your monthly budget.",
+                                color = ExpenseRed,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+
+                        budgetRatio == 1.0 -> {
+
+                            Text(
+                                text = "You have reached your monthly budget.",
+                                color = ExpenseRed,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+
+                        budgetRatio >= 0.9 -> {
+
+                            Text(
+                                text = "You are approaching your monthly budget limit.",
+                                color = Amber,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
             }
         }
 
         // Add transaction button
         Button(
             onClick = onAddTransaction,
+            enabled = !isSaving,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),
@@ -172,52 +407,171 @@ fun DashboardScreen(
                 contentColor = Navy
             )
         ) {
+
             Text(
                 text = "+ Add Transaction",
                 fontWeight = FontWeight.SemiBold
             )
         }
 
-        // Recent transactions
-        Text(
-            text = "Recent Transactions",
-            style = MaterialTheme.typography.titleLarge
-        )
+        // Recent transactions heading
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
 
-        DashboardTransactionItem(
-            symbol = "G",
-            name = "Groceries",
-            category = "Shopping",
-            amount = "-£45.00",
-            isIncome = false
-        )
+            Text(
+                text = "Recent Transactions",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f)
+            )
 
-        DashboardTransactionItem(
-            symbol = "S",
-            name = "Salary",
-            category = "Income",
-            amount = "+£3,200.00",
-            isIncome = true
-        )
+            if (isDataAvailable) {
 
-        DashboardTransactionItem(
-            symbol = "T",
-            name = "Transport",
-            category = "Travel",
-            amount = "-£25.00",
-            isIncome = false
-        )
+                Text(
+                    text = "Latest ${recentTransactions.size}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // Display loading, error or transaction data
+        when {
+
+            uiState.isLoading -> {
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+
+                    CircularProgressIndicator(
+                        color = Teal
+                    )
+                }
+            }
+
+            uiState.hasLoadError -> {
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor =
+                            MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+
+                    Text(
+                        text = "Unable to load financial data. Please restart the application.",
+                        modifier = Modifier.padding(20.dp),
+                        color =
+                            MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+
+            recentTransactions.isEmpty() -> {
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor =
+                            MaterialTheme.colorScheme.surface
+                    )
+                ) {
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally,
+                        verticalArrangement =
+                            Arrangement.spacedBy(8.dp)
+                    ) {
+
+                        Text(
+                            text = "No transactions yet",
+                            style =
+                                MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Text(
+                            text = "Add your first income or expense to get started.",
+                            style =
+                                MaterialTheme.typography.bodySmall,
+                            color =
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            else -> {
+
+                recentTransactions.forEach { transaction ->
+
+                    key(transaction.id) {
+
+                        val isIncome =
+                            transaction.type == "Income"
+
+                        val amountText =
+                            (if (isIncome) "+" else "-") +
+                                    formatDashboardCurrency(
+                                        transaction.amountInPence
+                                    )
+
+                        val formattedDate = remember(
+                            transaction.date
+                        ) {
+
+                            SimpleDateFormat(
+                                "dd MMM yyyy",
+                                Locale.UK
+                            ).format(Date(transaction.date))
+                        }
+
+                        DashboardTransactionItem(
+
+                            symbol = transaction.description
+                                .take(1)
+                                .uppercase(Locale.UK),
+
+                            name = transaction.description,
+
+                            category = transaction.category,
+
+                            date = formattedDate,
+
+                            amount = amountText,
+
+                            isIncome = isIncome
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
+// Individual dashboard transaction card
 @Composable
 private fun DashboardTransactionItem(
     symbol: String,
     name: String,
     category: String,
+    date: String,
     amount: String,
     isIncome: Boolean
 ) {
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -225,12 +579,14 @@ private fun DashboardTransactionItem(
             containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -240,6 +596,7 @@ private fun DashboardTransactionItem(
                     ),
                 contentAlignment = Alignment.Center
             ) {
+
                 Text(
                     text = symbol,
                     color = Teal,
@@ -247,11 +604,14 @@ private fun DashboardTransactionItem(
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(
+                modifier = Modifier.width(12.dp)
+            )
 
             Column(
                 modifier = Modifier.weight(1f)
             ) {
+
                 Text(
                     text = name,
                     fontWeight = FontWeight.Medium
@@ -260,7 +620,15 @@ private fun DashboardTransactionItem(
                 Text(
                     text = category,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color =
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Text(
+                    text = date,
+                    style = MaterialTheme.typography.labelSmall,
+                    color =
+                        MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -275,4 +643,16 @@ private fun DashboardTransactionItem(
             )
         }
     }
+}
+
+// Convert integer pence into UK currency
+private fun formatDashboardCurrency(
+    amountInPence: Long
+): String {
+
+    return NumberFormat
+        .getCurrencyInstance(Locale.UK)
+        .format(
+            BigDecimal.valueOf(amountInPence, 2)
+        )
 }

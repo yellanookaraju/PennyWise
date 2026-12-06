@@ -1,11 +1,10 @@
-
 # PennyWise - Smart Expense Tracker
 
 ## Project Overview
 
 PennyWise is a personal expense tracking Android application that I am developing as part of the Mobile App Development (CIS4034-N) module at Teesside University.
 
-The main aim of this application is to help users manage their income, expenses and monthly budgets in one place. It will also provide spending insights to help users understand their spending habits.
+The main aim of this application is to help users manage their income, expenses and monthly budgets in one place. It also provides spending insights to help users understand their spending habits and make better financial decisions.
 
 ## Technologies
 
@@ -14,6 +13,14 @@ The main aim of this application is to help users manage their income, expenses 
 - Android SDK
 - Jetpack Compose
 - Material Design 3
+- Room Database
+- SQLite
+- Android ViewModel
+- Kotlin Coroutines
+- Flow and StateFlow
+- Kotlin Symbol Processing (KSP)
+- JUnit
+- AndroidJUnitRunner
 - Gradle
 - Git and GitHub
 - Trello
@@ -48,42 +55,183 @@ During Sprint 2, I focused on developing the main user interface and navigation 
 - Bottom navigation between the main sections.
 - Consistent colours, typography and UI components.
 
+### Sprint 3 - Database and Data Persistence
+
+During Sprint 3, I focused on converting the existing user interface into a functional expense tracking application using Room Database.
+
+The sample financial data was replaced with actual locally stored transactions. The Dashboard, Transactions, Insights and Budget screens are now connected to the application database.
+
+#### Completed Features
+
+- Room database configuration with transaction and budget tables.
+- Permanent local storage of income and expense transactions.
+- Create, Read, Update and Delete (CRUD) operations.
+- Dynamic transaction search and filtering.
+- Transaction details dialog.
+- Editing existing transactions.
+- Transaction deletion with confirmation.
+- Automatic calculation of income, expenses and balance.
+- Dynamic monthly spending bar chart.
+- Dynamic category spending donut chart.
+- Category-based spending insights.
+- Permanent monthly budget storage.
+- Synchronisation of budget information across application screens.
+- Budget approaching, reached and exceeded warnings.
+- Shared financial input validation.
+- Repository-level data validation.
+- Improved error handling and generic logging.
+- Android backup restrictions and security configuration.
+- Automated unit and database instrumentation testing.
+- Manual regression and persistence testing.
+
+#### Sprint 3 User Stories
+
+| ID | User Story | Development Status |
+|---|---|---|
+| US16 | Room Database Configuration | Completed |
+| US17 | Save Income and Expense Transactions | Completed |
+| US18 | Retrieve Transactions, Search and Filtering | Completed |
+| US19 | Edit and Delete Transactions | Completed |
+| US20 | Dashboard Financial Calculations | Completed |
+| US21 | Dynamic Spending Insights | Completed |
+| US22 | Permanent Budget Storage | Completed |
+| US23 | Data Validation and Security | Completed |
+| US24 | Database Testing and Evidence | Completed |
+
 ## Application Screens
 
 | Screen | Description |
 |---|---|
-| Splash | Displays the PennyWise branding when the app opens. |
-| Dashboard | Displays a summary of balance, income, expenses and budget. |
-| Transactions | Displays sample transaction records with search and filters. |
-| Add Transaction | Allows users to enter and preview transaction details. |
-| Insights | Displays sample spending data using bar and donut charts. |
-| Budget | Allows users to view and modify their monthly budget. |
+| Splash | Displays PennyWise branding when the application opens. |
+| Dashboard | Displays actual balance, income, expenses, recent transactions and monthly budget information. |
+| Transactions | Displays locally stored transactions with search, filtering, editing and deletion options. |
+| Add Transaction | Allows users to enter, validate and save new transactions or edit existing transactions. |
+| Insights | Displays actual monthly spending and category distribution using dynamic bar and donut charts. |
+| Budget | Allows users to view and update their monthly budget, remaining budget and category spending. |
 
 The Add Transaction screen is a supporting form within the transaction management feature.
+
+## Application Architecture
+
+PennyWise uses a layered application structure to separate the user interface, application state, business rules and database operations.
+
+The main application data flow is:
+
+    Jetpack Compose UI
+            |
+            v
+    PennyWise ViewModel
+            |
+            v
+    Repository and Financial Validation
+            |
+            v
+    Data Access Objects (DAO)
+            |
+            v
+    Room Database
+
+The ViewModel manages application state and financial calculations. The repository provides access to database operations and validates financial information before saving it.
+
+Room and Kotlin Flow are used to observe stored financial information and update the user interface when database records change.
+
+This structure helps improve maintainability, separation of responsibilities and testability.
+
+## Database Implementation
+
+PennyWise uses Room Database for local financial data storage.
+
+Database name: `pennywise_database`
+
+Database version: `2`
+
+### Transactions Table
+
+| Field | Data Type | Description |
+|---|---|---|
+| id | Long | Automatically generated primary key |
+| type | String | Income or Expense |
+| amountInPence | Long | Financial amount stored in integer pence |
+| description | String | Transaction description |
+| category | String | Transaction category |
+| notes | String | Optional transaction notes |
+| date | Long | Transaction date stored as a timestamp |
+
+### Budgets Table
+
+| Field | Data Type | Description |
+|---|---|---|
+| id | Int | Primary key for the budget record |
+| monthlyBudgetInPence | Long | Monthly budget stored in integer pence |
+| updatedAt | Long | Timestamp of the latest budget update |
+
+Financial amounts are stored as integer pence instead of floating-point values to reduce financial precision errors.
+
+The application currently stores one recurring monthly budget limit and calculates spending for the current calendar month.
 
 ## Project Structure
 
 - `app/` - Android application source code.
 - `app/src/main/` - Main application files and resources.
 - `app/src/main/java/` - Kotlin source code.
-- `docs/Agile/` - Sprint plans and review documents.
+- `app/src/main/res/` - Android resources and configuration files.
+- `app/src/test/` - Local unit tests.
+- `app/src/androidTest/` - Android instrumentation tests.
+- `app/schemas/` - Exported Room database schemas.
+- `docs/Agile/` - Agile sprint documentation.
 - `docs/Evidence/` - Application screenshots and development evidence.
 - `gradle/` - Gradle configuration files.
 - `README.md` - Project information and setup instructions.
 
+### Kotlin Package Structure
+
+    com.nookaraju.pennywise/
+    |
+    |-- data/
+    |   |-- local/
+    |   |   |-- dao/
+    |   |   |-- entity/
+    |   |   |-- PennyWiseDatabase.kt
+    |   |-- repository/
+    |   |   |-- PennyWiseRepository.kt
+    |   |-- validation/
+    |       |-- FinancialValidator.kt
+    |
+    |-- ui/
+    |   |-- screens/
+    |   |-- theme/
+    |   |-- viewmodel/
+    |       |-- PennyWiseViewModel.kt
+    |
+    |-- MainActivity.kt
+
 ## How to Run the Application
+
+### Requirements
+
+- Android Studio
+- Android SDK
+- Android emulator or compatible Android device
+- Minimum Android SDK: API 24
+- Compile SDK: API 37
+- Target SDK: API 37
+
+### Installation
 
 1. Clone the GitHub repository.
 2. Open the project in Android Studio.
-3. Allow Gradle to sync and download the required dependencies.
-4. Create or select an Android emulator.
-5. Click the Run button to launch PennyWise.
+3. Select the required sprint branch.
+4. Allow Gradle to sync and download the required dependencies.
+5. Create or select an Android emulator.
+6. Click the Run button to launch PennyWise.
 
 Repository:
 
 https://github.com/yellanookaraju/PennyWise.git
 
 ## Testing
+
+### Sprint 2 Testing
 
 During Sprint 2, I tested the application using the Android Emulator.
 
@@ -99,11 +247,11 @@ The testing included:
 - Budget calculations.
 - Android back navigation.
 
-The following Gradle command was used to build the application and run the configured unit tests:
+The following Gradle command was used:
 
     .\gradlew.bat assembleDebug testDebugUnitTest
 
-Build result:
+Sprint 2 build result:
 
 - Status: BUILD SUCCESSFUL
 - Build duration: 12 seconds
@@ -111,62 +259,65 @@ Build result:
 - Executed tasks: 13
 - Up-to-date tasks: 29
 
-## Security and Privacy
+### Sprint 3 Automated Unit Testing
 
-PennyWise currently uses sample financial data for development and testing.
+The FinancialValidatorTest class was created to test financial input validation and business rules.
 
-Basic input validation is implemented to prevent incomplete or invalid transaction entries. The application does not require bank passwords, payment card details or unnecessary device permissions at this stage.
+The tests cover:
 
-Sensitive configuration files and private credentials should not be uploaded to the public GitHub repository.
+- Valid and invalid financial amounts.
+- Minimum and maximum financial limits.
+- Decimal precision.
+- Transaction types.
+- Transaction categories.
+- Description and notes validation.
+- Invalid transaction dates.
+- Monthly budget validation.
 
-## Current Limitations
+Test command:
 
-- Financial information is currently based on sample data.
-- Transactions can be entered and previewed but are not permanently saved.
-- Budget changes are not permanently stored.
-- Budget changes are not yet synchronised with the Dashboard.
-- Database and backend services are not yet implemented.
-- Mobile device features are not yet implemented.
-- Further testing on different screen sizes and orientations is required.
+    .\gradlew.bat testDebugUnitTest --tests "com.nookaraju.pennywise.data.validation.FinancialValidatorTest"
 
-These limitations will be addressed in the upcoming development sprints.
+Test results:
 
-## Agile Development
+| Metric | Result |
+|---|---:|
+| Total tests | 30 |
+| Passed | 30 |
+| Failed | 0 |
+| Skipped | 0 |
+| Success rate | 100% |
 
-The project follows an Agile development approach using five sprints.
+### Sprint 3 Room Database Instrumentation Testing
 
-| Sprint | Objective | Development Status |
-|---|---|---|
-| Sprint 1 | Planning and initial project setup | Completed |
-| Sprint 2 | User interface and navigation | Completed |
-| Sprint 3 | Database and data persistence | Planned |
-| Sprint 4 | Backend, mobile features and security | Planned |
-| Sprint 5 | Final testing and documentation | Planned |
+The PennyWiseDatabaseTest class was created to verify Room database operations and repository behaviour.
 
-Trello is used to organise development tasks, and GitHub is used for source code version control.
+The tests use an isolated in-memory Room database.
 
-Sprint plans, reviews and supporting evidence are maintained in the documentation folder. Sprint review validation is subject to tutor approval.
+The tests cover:
 
-## Sprint 2 Evidence
+- Transaction insertion and retrieval.
+- Transaction updating and deletion.
+- Income and expense filtering.
+- Income and expense totals.
+- Balance calculations using database totals.
+- Monthly budget insertion and updating.
+- Repository-level financial validation.
 
-The Sprint 2 evidence folder contains screenshots of the application screens, input validation, transaction preview, budget updates and Trello board.
+Test command:
 
-Location:
+    .\gradlew.bat connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.nookaraju.pennywise.data.local.PennyWiseDatabaseTest"
 
-    docs/Evidence/Sprint 2/
+Test results:
 
-## Academic Information
+| Metric | Result |
+|---|---:|
+| Total tests | 20 |
+| Passed | 20 |
+| Failed | 0 |
+| Skipped | 0 |
+| Success rate | 100% |
 
-- University: Teesside University
-- Module: Mobile App Development
-- Module Code: CIS4034-N
-- Project: PennyWise - Smart Expense Tracker
-- Tutor: Ranjith Dinakaran
+Instrumentation testing build result:
 
-## Developer
-
-Yella Nookaraju
-
-Teesside University
-
-This application is being developed for academic purposes.
+- Status: BUILD SUCCESSFUL
