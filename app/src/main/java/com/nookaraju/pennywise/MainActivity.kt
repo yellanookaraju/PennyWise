@@ -18,12 +18,16 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nookaraju.pennywise.data.local.entity.TransactionEntity
 import com.nookaraju.pennywise.ui.screens.*
 import com.nookaraju.pennywise.ui.theme.*
 import com.nookaraju.pennywise.ui.viewmodel.PennyWiseViewModel
+import com.nookaraju.pennywise.ui.viewmodel.PennyWiseUiState
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviews
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviewData
+import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -35,7 +39,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             PennyWiseTheme {
-                PennyWiseApp()
+                AuthNavigation()
             }
         }
     }
@@ -48,7 +52,8 @@ private data class NavigationItem(
 
 @Composable
 fun PennyWiseApp(
-    pennyWiseViewModel: PennyWiseViewModel = viewModel()
+    pennyWiseViewModel: PennyWiseViewModel,
+    onLogout: () -> Unit
 ) {
 
     // Observe shared financial data
@@ -62,6 +67,106 @@ fun PennyWiseApp(
     val errorMessage by pennyWiseViewModel.errorMessage
         .collectAsStateWithLifecycle()
 
+    PennyWiseAppContent(
+        uiState = uiState,
+        isSaving = isSaving,
+        errorMessage = errorMessage,
+        onLogout = onLogout,
+
+        onClearError = {
+            pennyWiseViewModel.clearError()
+        },
+
+        onRefreshMonth = {
+            pennyWiseViewModel.refreshMonth()
+        },
+
+        onAddTransaction = {
+            type,
+            amount,
+            description,
+            category,
+            notes,
+            onSuccess ->
+
+            pennyWiseViewModel.addTransaction(
+                type = type,
+                amountInPence = amount,
+                description = description,
+                category = category,
+                notes = notes,
+                onSuccess = onSuccess
+            )
+        },
+
+        onUpdateTransaction = {
+            transaction,
+            onSuccess ->
+
+            pennyWiseViewModel.updateTransaction(
+                transaction = transaction,
+                onSuccess = onSuccess
+            )
+        },
+
+        onDeleteTransaction = {
+            transaction,
+            onSuccess ->
+
+            pennyWiseViewModel.deleteTransaction(
+                transaction = transaction,
+                onSuccess = onSuccess
+            )
+        },
+
+        onUpdateBudget = {
+            amount,
+            onSuccess ->
+
+            pennyWiseViewModel.updateBudget(
+                amountInPence = amount,
+                onSuccess = onSuccess
+            )
+        }
+    )
+}
+
+@Composable
+private fun PennyWiseAppContent(
+    uiState: PennyWiseUiState,
+    isSaving: Boolean = false,
+    errorMessage: String? = null,
+    initialScreen: String = "dashboard",
+
+    onLogout: () -> Unit = {},
+    onClearError: () -> Unit = {},
+    onRefreshMonth: () -> Unit = {},
+
+    onAddTransaction: (
+        String,
+        Long,
+        String,
+        String,
+        String,
+        () -> Unit
+    ) -> Unit = { _, _, _, _, _, _ -> },
+
+    onUpdateTransaction: (
+        TransactionEntity,
+        () -> Unit
+    ) -> Unit = { _, _ -> },
+
+    onDeleteTransaction: (
+        TransactionEntity,
+        () -> Unit
+    ) -> Unit = { _, _ -> },
+
+    onUpdateBudget: (
+        Long,
+        () -> Unit
+    ) -> Unit = { _, _ -> }
+) {
+
     // Notification state
     val snackbarHostState = remember {
         SnackbarHostState()
@@ -71,7 +176,7 @@ fun PennyWiseApp(
 
     // Current navigation screen
     var currentScreen by rememberSaveable {
-        mutableStateOf("splash")
+        mutableStateOf(initialScreen)
     }
 
     var previousScreen by rememberSaveable {
@@ -118,7 +223,7 @@ fun PennyWiseApp(
                 withDismissAction = true
             )
 
-            pennyWiseViewModel.clearError()
+            onClearError()
         }
     }
 
@@ -197,7 +302,7 @@ fun PennyWiseApp(
         SplashScreen(
             onSplashFinished = {
 
-                pennyWiseViewModel.refreshMonth()
+                onRefreshMonth()
 
                 currentScreen = "dashboard"
             }
@@ -233,6 +338,42 @@ fun PennyWiseApp(
 
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
 
+            topBar = {
+
+                if (currentScreen == "dashboard") {
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(
+                                horizontal = 20.dp,
+                                vertical = 4.dp
+                            ),
+
+                        horizontalArrangement =
+                            Arrangement.End
+                    ) {
+
+                        TextButton(
+                            onClick = {
+                                if (!isSaving) {
+                                    onLogout()
+                                }
+                            },
+
+                            enabled = !isSaving
+                        ) {
+
+                            Text(
+                                text = "Logout",
+                                color = Teal
+                            )
+                        }
+                    }
+                }
+            },
+
             bottomBar = {
 
                 if (currentScreen != "add") {
@@ -255,7 +396,7 @@ fun PennyWiseApp(
 
                                     if (!isSaving) {
 
-                                        pennyWiseViewModel.refreshMonth()
+                                        onRefreshMonth()
 
                                         if (item.route == "add") {
 
@@ -327,7 +468,9 @@ fun PennyWiseApp(
                     when (currentScreen) {
 
                         // Dashboard screen
-                        "dashboard" -> DashboardScreen(
+                        "dashboard" -> DashboardScreenContent(
+                            uiState = uiState,
+                            isSaving = isSaving,
 
                             onAddTransaction = {
 
@@ -336,10 +479,10 @@ fun PennyWiseApp(
                         )
 
                         // Transactions screen
-                        "transactions" -> TransactionsScreen(
-
-                            pennyWiseViewModel =
-                                pennyWiseViewModel,
+                        "transactions" -> TransactionsScreenContent(
+                            uiState = uiState,
+                            isSaving = isSaving,
+                            onDeleteTransaction = onDeleteTransaction,
 
                             onAddTransaction = {
 
@@ -463,23 +606,13 @@ fun PennyWiseApp(
                                             ) {
 
                                                 // Create a new transaction
-                                                pennyWiseViewModel
-                                                    .addTransaction(
-
-                                                        type = type,
-
-                                                        amountInPence =
-                                                            amount,
-
-                                                        description =
-                                                            description,
-
-                                                        category =
-                                                            category,
-
-                                                        notes = notes,
-
-                                                        onSuccess = {
+                                                onAddTransaction(
+                                                    type,
+                                                    amount,
+                                                    description,
+                                                    category,
+                                                    notes,
+                                                    {
 
                                                             closeAddTransaction()
 
@@ -512,13 +645,9 @@ fun PennyWiseApp(
                                                     )
 
                                                 // Update existing Room record
-                                                pennyWiseViewModel
-                                                    .updateTransaction(
-
-                                                        transaction =
-                                                            updatedTransaction,
-
-                                                        onSuccess = {
+                                                onUpdateTransaction(
+                                                    updatedTransaction,
+                                                    {
 
                                                             closeAddTransaction()
 
@@ -535,10 +664,22 @@ fun PennyWiseApp(
                         }
 
                         // Insights screen
-                        "insights" -> InsightsScreen()
+                        "insights" -> InsightsScreenContent(uiState = uiState)
 
                         // Budget screen
-                        "budget" -> BudgetScreen()
+                        "budget" -> {
+                            LaunchedEffect(Unit) {
+                                onRefreshMonth()
+                            }
+
+                            BudgetScreenContent(
+                                uiState = uiState,
+                                isSaving = isSaving,
+                                errorMessage = errorMessage,
+                                onClearError = onClearError,
+                                onUpdateBudget = onUpdateBudget
+                            )
+                        }
                     }
                 }
             }
@@ -767,5 +908,99 @@ private fun PennyWiseNavigationIcon(
                 )
             }
         }
+    }
+}
+
+
+// Complete application preview with navigation
+@PennyWisePreviews
+@Composable
+private fun PennyWiseApplicationPreview() {
+
+    PennyWiseTheme {
+
+        PennyWiseAppContent(
+            uiState = PennyWisePreviewData.populated
+        )
+    }
+}
+
+// Full Transactions layout
+@Preview(
+    name = "Application - Activity",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun PennyWiseActivityPreview() {
+
+    PennyWiseTheme {
+
+        PennyWiseAppContent(
+            uiState = PennyWisePreviewData.populated,
+            initialScreen = "transactions"
+        )
+    }
+}
+
+// Full Add Transaction layout
+@Preview(
+    name = "Application - Add Transaction",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun PennyWiseAddPreview() {
+
+    PennyWiseTheme {
+
+        PennyWiseAppContent(
+            uiState = PennyWisePreviewData.populated,
+            initialScreen = "add"
+        )
+    }
+}
+
+// Full Insights layout
+@Preview(
+    name = "Application - Insights",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun PennyWiseInsightsPreview() {
+
+    PennyWiseTheme {
+
+        PennyWiseAppContent(
+            uiState = PennyWisePreviewData.sixMonthHistory,
+            initialScreen = "insights"
+        )
+    }
+}
+
+// Full Budget layout
+@Preview(
+    name = "Application - Budget",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun PennyWiseBudgetPreview() {
+
+    PennyWiseTheme {
+
+        PennyWiseAppContent(
+            uiState = PennyWisePreviewData.populated,
+            initialScreen = "budget"
+        )
     }
 }

@@ -18,9 +18,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+
 import com.nookaraju.pennywise.ui.theme.*
 import com.nookaraju.pennywise.ui.viewmodel.PennyWiseViewModel
+import com.nookaraju.pennywise.ui.viewmodel.PennyWiseUiState
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviews
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviewData
+import androidx.compose.ui.tooling.preview.Preview
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -40,12 +44,22 @@ private data class CategorySpending(
 
 @Composable
 fun InsightsScreen(
-    pennyWiseViewModel: PennyWiseViewModel = viewModel()
+    pennyWiseViewModel: PennyWiseViewModel
 ) {
 
     // Observe live financial data
     val uiState by pennyWiseViewModel.uiState
         .collectAsStateWithLifecycle()
+
+    InsightsScreenContent(
+        uiState = uiState
+    )
+}
+
+@Composable
+internal fun InsightsScreenContent(
+    uiState: PennyWiseUiState
+) {
 
     val isDataAvailable =
         !uiState.isLoading && !uiState.hasLoadError
@@ -943,5 +957,190 @@ private fun formatCompactInsightsCurrency(
 
             "\u00A3" + formatter.format(amount)
         }
+    }
+}
+
+
+// Standard Insights Screen previews
+@PennyWisePreviews
+@Composable
+private fun InsightsScreenPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.sixMonthHistory
+        )
+    }
+}
+
+// Empty Insights preview
+@Preview(
+    name = "Insights - Empty",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun InsightsEmptyPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.empty
+        )
+    }
+}
+
+// Loading Insights preview
+@Preview(
+    name = "Insights - Loading",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun InsightsLoadingPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.loading
+        )
+    }
+}
+
+// Insights error preview
+@Preview(
+    name = "Insights - Error",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun InsightsErrorPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.error
+        )
+    }
+}
+
+// Single spending category
+@Preview(
+    name = "Insights - Single Category",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun InsightsSingleCategoryPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.populated
+        )
+    }
+}
+
+// Multiple spending categories
+@Preview(
+    name = "Insights - Multiple Categories",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun InsightsMultipleCategoriesPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.multipleCategories
+        )
+    }
+}
+
+// Six-month spending history
+@Preview(
+    name = "Insights - Six Month History",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun InsightsHistoryPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.sixMonthHistory
+        )
+    }
+}
+
+// Income without expense transactions
+@Preview(
+    name = "Insights - Income Only",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun InsightsIncomeOnlyPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.incomeOnly
+        )
+    }
+}
+
+// Near budget limit
+@Preview(
+    name = "Insights - Near Budget",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun InsightsNearBudgetPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.nearBudget
+        )
+    }
+}
+
+// Over budget limit
+@Preview(
+    name = "Insights - Over Budget",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun InsightsOverBudgetPreview() {
+
+    PennyWiseTheme {
+
+        InsightsScreenContent(
+            uiState = PennyWisePreviewData.overBudget
+        )
     }
 }

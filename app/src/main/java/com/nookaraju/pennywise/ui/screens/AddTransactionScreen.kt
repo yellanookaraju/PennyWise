@@ -1,4 +1,4 @@
-﻿package com.nookaraju.pennywise.ui.screens
+package com.nookaraju.pennywise.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,6 +19,8 @@ import com.nookaraju.pennywise.ui.theme.*
 import com.nookaraju.pennywise.data.local.entity.TransactionEntity
 import com.nookaraju.pennywise.data.validation.FinancialValidator
 import java.math.BigDecimal
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviews
+import com.nookaraju.pennywise.ui.theme.PennyWiseTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -460,5 +462,47 @@ fun AddTransactionScreen(
 
             Text("Cancel")
         }
+    }
+}
+
+
+// Add Transaction previews
+@PennyWisePreviews
+@Composable
+private fun AddTransactionScreenPreview() {
+
+    PennyWiseTheme {
+
+        AddTransactionScreen(
+            isSaving = false,
+            onCancel = {},
+            initialTransaction = null,
+            onSaveTransaction = { _, _, _, _, _ -> }
+        )
+    }
+}
+
+// Edit Transaction previews
+@PennyWisePreviews
+@Composable
+private fun EditTransactionScreenPreview() {
+
+    val sampleTransaction = TransactionEntity(
+        id = 1L,
+        type = "Expense",
+        amountInPence = 15000L,
+        description = "Weekly groceries",
+        category = "Food",
+        notes = "Sample transaction for UI preview"
+    )
+
+    PennyWiseTheme {
+
+        AddTransactionScreen(
+            isSaving = false,
+            onCancel = {},
+            initialTransaction = sampleTransaction,
+            onSaveTransaction = { _, _, _, _, _ -> }
+        )
     }
 }

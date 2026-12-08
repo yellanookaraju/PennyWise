@@ -16,8 +16,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+
 import com.nookaraju.pennywise.ui.viewmodel.PennyWiseViewModel
+import com.nookaraju.pennywise.ui.viewmodel.PennyWiseUiState
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviews
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviewData
+import androidx.compose.ui.tooling.preview.Preview
 import com.nookaraju.pennywise.data.validation.FinancialValidator
 import com.nookaraju.pennywise.ui.theme.*
 import java.math.BigDecimal
@@ -45,7 +49,7 @@ private fun formatBudgetPercentage(value: Double): String {
 
 @Composable
 fun BudgetScreen(
-    pennyWiseViewModel: PennyWiseViewModel = viewModel()
+    pennyWiseViewModel: PennyWiseViewModel
 ) {
 
     val uiState by pennyWiseViewModel.uiState
@@ -57,21 +61,54 @@ fun BudgetScreen(
     val errorMessage by pennyWiseViewModel.errorMessage
         .collectAsStateWithLifecycle()
 
-    var showEditDialog by rememberSaveable {
-        mutableStateOf(false)
-    }
-
-    var newBudget by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var successMessage by rememberSaveable {
-        mutableStateOf(false)
-    }
-
     LaunchedEffect(Unit) {
         pennyWiseViewModel.refreshMonth()
     }
+
+    BudgetScreenContent(
+        uiState = uiState,
+        isSaving = isSaving,
+        errorMessage = errorMessage,
+        onClearError = {
+            pennyWiseViewModel.clearError()
+        },
+        onUpdateBudget = { amount, onSuccess ->
+            pennyWiseViewModel.updateBudget(
+                amountInPence = amount,
+                onSuccess = onSuccess
+            )
+        }
+    )
+}
+
+@Composable
+internal fun BudgetScreenContent(
+    uiState: PennyWiseUiState,
+    isSaving: Boolean = false,
+    errorMessage: String? = null,
+    initialShowEditDialog: Boolean = false,
+    initialBudgetInput: String = "",
+    initialSuccessMessage: Boolean = false,
+    onClearError: () -> Unit = {},
+    onUpdateBudget: (
+        Long,
+        () -> Unit
+    ) -> Unit = { _, _ -> }
+) {
+
+    var showEditDialog by rememberSaveable {
+        mutableStateOf(initialShowEditDialog)
+    }
+
+    var newBudget by rememberSaveable {
+        mutableStateOf(initialBudgetInput)
+    }
+
+    var successMessage by rememberSaveable {
+        mutableStateOf(initialSuccessMessage)
+    }
+
+
 
     val monthlyBudget = uiState.monthlyBudgetInPence
 
@@ -264,7 +301,7 @@ fun BudgetScreen(
         Button(
             onClick = {
 
-                pennyWiseViewModel.clearError()
+                onClearError()
 
                 successMessage = false
 
@@ -457,7 +494,7 @@ fun BudgetScreen(
 
                 if (!isSaving) {
                     showEditDialog = false
-                    pennyWiseViewModel.clearError()
+                    onClearError()
                 }
             },
 
@@ -489,7 +526,7 @@ fun BudgetScreen(
 
                                 newBudget = value
 
-                                pennyWiseViewModel.clearError()
+                                onClearError()
                             }
                         },
 
@@ -577,16 +614,10 @@ fun BudgetScreen(
 
                         validAmount?.let { amount ->
 
-                            pennyWiseViewModel.updateBudget(
-                                amountInPence = amount,
-
-                                onSuccess = {
-
-                                    showEditDialog = false
-
-                                    successMessage = true
-                                }
-                            )
+                            onUpdateBudget(amount) {
+                                showEditDialog = false
+                                successMessage = true
+                            }
                         }
                     }
                 ) {
@@ -609,7 +640,7 @@ fun BudgetScreen(
 
                         showEditDialog = false
 
-                        pennyWiseViewModel.clearError()
+                        onClearError()
                     }
                 ) {
 
@@ -775,5 +806,265 @@ private fun CategorySpendingCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+
+// Standard Budget Screen previews
+@PennyWisePreviews
+@Composable
+private fun BudgetScreenPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.populated
+        )
+    }
+}
+
+// Default budget without expenses
+@Preview(
+    name = "Budget - Default",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetDefaultPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.empty
+        )
+    }
+}
+
+// Multiple spending categories
+@Preview(
+    name = "Budget - Multiple Categories",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetCategoriesPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.multipleCategories
+        )
+    }
+}
+
+// Approaching the budget limit
+@Preview(
+    name = "Budget - Near Limit",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetNearLimitPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.nearBudget
+        )
+    }
+}
+
+// Exactly 100 percent of budget used
+@Preview(
+    name = "Budget - Limit Reached",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetLimitReachedPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.populated.copy(
+                monthlyBudgetInPence = 15000L,
+                remainingBudgetInPence = 0L
+            )
+        )
+    }
+}
+
+// Exceeded budget limit
+@Preview(
+    name = "Budget - Over Limit",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetOverLimitPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.overBudget
+        )
+    }
+}
+
+// Loading state
+@Preview(
+    name = "Budget - Loading",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetLoadingPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.loading
+        )
+    }
+}
+
+// Database error state
+@Preview(
+    name = "Budget - Error",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetErrorPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.error
+        )
+    }
+}
+
+// Edit budget dialog
+@Preview(
+    name = "Budget - Edit Dialog",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetEditDialogPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            initialShowEditDialog = true,
+            initialBudgetInput = "1200"
+        )
+    }
+}
+
+// Invalid budget amount
+@Preview(
+    name = "Budget - Validation Error",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetValidationPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            initialShowEditDialog = true,
+            initialBudgetInput = "0"
+        )
+    }
+}
+
+// Budget saving state
+@Preview(
+    name = "Budget - Saving",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetSavingPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            isSaving = true,
+            initialShowEditDialog = true,
+            initialBudgetInput = "1500"
+        )
+    }
+}
+
+// Budget save failure
+@Preview(
+    name = "Budget - Save Error",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetSaveErrorPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            initialShowEditDialog = true,
+            initialBudgetInput = "1500",
+            errorMessage =
+                "Unable to complete the operation. Please try again."
+        )
+    }
+}
+
+// Successful budget update
+@Preview(
+    name = "Budget - Update Success",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun BudgetSuccessPreview() {
+
+    PennyWiseTheme {
+
+        BudgetScreenContent(
+            uiState = PennyWisePreviewData.populated.copy(
+                monthlyBudgetInPence = 150000L,
+                remainingBudgetInPence = 135000L
+            ),
+            initialSuccessMessage = true
+        )
     }
 }

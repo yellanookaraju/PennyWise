@@ -19,3 +19,5 @@ captures/
 # Signing keys
 *.jks
 *.keystore
+# Firebase local configuration
+/app/google-services.json

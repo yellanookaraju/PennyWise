@@ -14,9 +14,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+
 import com.nookaraju.pennywise.data.local.entity.TransactionEntity
 import com.nookaraju.pennywise.ui.viewmodel.PennyWiseViewModel
+import com.nookaraju.pennywise.ui.viewmodel.PennyWiseUiState
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviews
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviewData
+import androidx.compose.ui.tooling.preview.Preview
 import com.nookaraju.pennywise.ui.theme.*
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -27,7 +31,7 @@ import java.util.Locale
 @Composable
 fun TransactionsScreen(
     onAddTransaction: () -> Unit = {},
-    pennyWiseViewModel: PennyWiseViewModel = viewModel(),
+    pennyWiseViewModel: PennyWiseViewModel,
     onEditTransaction: (TransactionEntity) -> Unit = {},
     onTransactionDeleted: () -> Unit = {}
 ) {
@@ -39,22 +43,54 @@ fun TransactionsScreen(
     val isSaving by pennyWiseViewModel.isSaving
         .collectAsStateWithLifecycle()
 
+    TransactionsScreenContent(
+        uiState = uiState,
+        isSaving = isSaving,
+        onAddTransaction = onAddTransaction,
+        onEditTransaction = onEditTransaction,
+        onTransactionDeleted = onTransactionDeleted,
+        onDeleteTransaction = { transaction, onSuccess ->
+            pennyWiseViewModel.deleteTransaction(
+                transaction = transaction,
+                onSuccess = onSuccess
+            )
+        }
+    )
+}
+
+@Composable
+internal fun TransactionsScreenContent(
+    uiState: PennyWiseUiState,
+    isSaving: Boolean = false,
+    initialSearchQuery: String = "",
+    initialFilter: String = "All",
+    initialSelectedTransactionId: Long? = null,
+    initialDeleteConfirmation: Boolean = false,
+    onAddTransaction: () -> Unit = {},
+    onEditTransaction: (TransactionEntity) -> Unit = {},
+    onTransactionDeleted: () -> Unit = {},
+    onDeleteTransaction: (
+        TransactionEntity,
+        () -> Unit
+    ) -> Unit = { _, _ -> }
+) {
+
     // Search and filter state
     var searchQuery by rememberSaveable {
-        mutableStateOf("")
+        mutableStateOf(initialSearchQuery)
     }
 
     var selectedFilter by rememberSaveable {
-        mutableStateOf("All")
+        mutableStateOf(initialFilter)
     }
 
     // Selected transaction state
     var selectedTransactionId by rememberSaveable {
-        mutableStateOf<Long?>(null)
+        mutableStateOf<Long?>(initialSelectedTransactionId)
     }
 
     var showDeleteConfirmation by rememberSaveable {
-        mutableStateOf(false)
+        mutableStateOf(initialDeleteConfirmation)
     }
 
     // Retrieve saved transactions
@@ -454,15 +490,10 @@ fun TransactionsScreen(
 
                     if (!isSaving) {
 
-                        pennyWiseViewModel.deleteTransaction(
-                            transaction = transaction,
-                            onSuccess = {
-
-                                closeTransactionDetails()
-
-                                onTransactionDeleted()
-                            }
-                        )
+                        onDeleteTransaction(transaction) {
+                            closeTransactionDetails()
+                            onTransactionDeleted()
+                        }
                     }
                 }
             )
@@ -959,4 +990,198 @@ private fun formatTransactionCurrency(
     return NumberFormat
         .getCurrencyInstance(Locale.UK)
         .format(amountInPounds)
+}
+
+
+// Standard Transactions Screen previews
+@PennyWisePreviews
+@Composable
+private fun TransactionsScreenPreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.populated
+        )
+    }
+}
+
+// Empty transactions preview
+@Preview(
+    name = "Transactions - Empty",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun TransactionsEmptyPreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.empty
+        )
+    }
+}
+
+// Loading transactions preview
+@Preview(
+    name = "Transactions - Loading",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun TransactionsLoadingPreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.loading
+        )
+    }
+}
+
+// Transaction loading error preview
+@Preview(
+    name = "Transactions - Error",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun TransactionsErrorPreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.error
+        )
+    }
+}
+
+// Income filter preview
+@Preview(
+    name = "Transactions - Income Filter",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun TransactionsIncomePreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            initialFilter = "Income"
+        )
+    }
+}
+
+// Expense filter preview
+@Preview(
+    name = "Transactions - Expense Filter",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun TransactionsExpensePreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            initialFilter = "Expenses"
+        )
+    }
+}
+
+// Matching search results preview
+@Preview(
+    name = "Transactions - Search Results",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun TransactionsSearchPreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            initialSearchQuery = "Groceries"
+        )
+    }
+}
+
+// No matching search results preview
+@Preview(
+    name = "Transactions - No Results",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun TransactionsNoResultsPreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            initialSearchQuery = "Unknown transaction"
+        )
+    }
+}
+
+// Transaction details dialog preview
+@Preview(
+    name = "Transaction Details",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun TransactionDetailsPreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            initialSelectedTransactionId =
+                PennyWisePreviewData.transactions.first().id
+        )
+    }
+}
+
+// Delete confirmation dialog preview
+@Preview(
+    name = "Delete Transaction Confirmation",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun DeleteTransactionPreview() {
+
+    PennyWiseTheme {
+
+        TransactionsScreenContent(
+            uiState = PennyWisePreviewData.populated,
+            initialSelectedTransactionId =
+                PennyWisePreviewData.transactions.first().id,
+            initialDeleteConfirmation = true
+        )
+    }
 }

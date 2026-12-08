@@ -13,9 +13,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+
 import com.nookaraju.pennywise.ui.theme.*
 import com.nookaraju.pennywise.ui.viewmodel.PennyWiseViewModel
+import com.nookaraju.pennywise.ui.viewmodel.PennyWiseUiState
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviews
+import com.nookaraju.pennywise.ui.preview.PennyWisePreviewData
+import androidx.compose.ui.tooling.preview.Preview
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -25,7 +29,7 @@ import java.util.Locale
 @Composable
 fun DashboardScreen(
     onAddTransaction: () -> Unit = {},
-    pennyWiseViewModel: PennyWiseViewModel = viewModel()
+    pennyWiseViewModel: PennyWiseViewModel
 ) {
 
     // Observe real financial data from Room
@@ -34,6 +38,20 @@ fun DashboardScreen(
 
     val isSaving by pennyWiseViewModel.isSaving
         .collectAsStateWithLifecycle()
+
+    DashboardScreenContent(
+        uiState = uiState,
+        isSaving = isSaving,
+        onAddTransaction = onAddTransaction
+    )
+}
+
+@Composable
+internal fun DashboardScreenContent(
+    uiState: PennyWiseUiState,
+    isSaving: Boolean = false,
+    onAddTransaction: () -> Unit = {}
+) {
 
     val isDataAvailable =
         !uiState.isLoading && !uiState.hasLoadError
@@ -655,4 +673,113 @@ private fun formatDashboardCurrency(
         .format(
             BigDecimal.valueOf(amountInPence, 2)
         )
+}
+
+
+// Standard Dashboard previews
+@PennyWisePreviews
+@Composable
+private fun DashboardScreenPreview() {
+
+    PennyWiseTheme {
+
+        DashboardScreenContent(
+            uiState = PennyWisePreviewData.populated
+        )
+    }
+}
+
+// Empty Dashboard preview
+@Preview(
+    name = "Dashboard - Empty",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun DashboardEmptyPreview() {
+
+    PennyWiseTheme {
+
+        DashboardScreenContent(
+            uiState = PennyWisePreviewData.empty
+        )
+    }
+}
+
+// Loading Dashboard preview
+@Preview(
+    name = "Dashboard - Loading",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun DashboardLoadingPreview() {
+
+    PennyWiseTheme {
+
+        DashboardScreenContent(
+            uiState = PennyWisePreviewData.loading
+        )
+    }
+}
+
+// Dashboard approaching budget limit
+@Preview(
+    name = "Dashboard - Near Budget",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun DashboardNearBudgetPreview() {
+
+    PennyWiseTheme {
+
+        DashboardScreenContent(
+            uiState = PennyWisePreviewData.nearBudget
+        )
+    }
+}
+
+// Dashboard exceeding budget limit
+@Preview(
+    name = "Dashboard - Over Budget",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun DashboardOverBudgetPreview() {
+
+    PennyWiseTheme {
+
+        DashboardScreenContent(
+            uiState = PennyWisePreviewData.overBudget
+        )
+    }
+}
+
+// Dashboard error preview
+@Preview(
+    name = "Dashboard - Error",
+    showBackground = true,
+    showSystemUi = true,
+    widthDp = 393,
+    heightDp = 852
+)
+@Composable
+private fun DashboardErrorPreview() {
+
+    PennyWiseTheme {
+
+        DashboardScreenContent(
+            uiState = PennyWisePreviewData.error
+        )
+    }
 }
