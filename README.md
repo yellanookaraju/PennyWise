@@ -1,394 +1,110 @@
 # PennyWise - Smart Expense Tracker
 
+## Project Information
+
+- Student: Yella Nookaraju
+- University: Teesside University
+- Module: CIS4034-N Mobile App Development
+- Tutor: Ranjith Dinakaran
+- Development method: Scrum-based Agile
+- Final development branch: sprint-5
+- Application package: com.nookaraju.pennywise
+
 ## Project Overview
 
-PennyWise is a personal expense tracking Android application that I am developing as part of the Mobile App Development (CIS4034-N) module at Teesside University.
+PennyWise is a personal expense tracking Android
+application developed as part of the Mobile App
+Development ICA.
 
-The main aim of this application is to help users manage their income, expenses and monthly budgets in one place. It also provides spending insights to help users understand their spending habits and make better financial decisions.
+The application helps students, working professionals
+and other individuals manage their income, expenses
+and monthly budgets through a simple and consistent
+mobile interface.
 
-## Technologies
+## Application Features
 
-- Kotlin
-- Android Studio
-- Android SDK
-- Jetpack Compose
-- Material Design 3
-- Room Database
-- SQLite
-- Android ViewModel
-- Kotlin Coroutines
-- Flow and StateFlow
-- Kotlin Symbol Processing (KSP)
-- JUnit
-- AndroidJUnitRunner
-- Gradle
-- Git and GitHub
-- Trello
-- Figma
+### Financial Management
 
-## Project Progress
+- Record income and expenses.
+- View, edit and delete transactions.
+- Search and filter financial records.
+- Calculate income, expenses and balance.
+- Set and update monthly budgets.
+- Monitor remaining budget and spending warnings.
+- View monthly and category-based spending charts.
 
-### Sprint 1 - Initial Setup
+### Mobile Device Features
 
-- Created the initial Android Studio project.
-- Configured Kotlin and Jetpack Compose.
-- Created the project folder structure.
-- Created the GitHub repository.
-- Prepared the Sprint 1 plan.
-- Planned the application features and screen designs.
+- Optional biometric application protection.
+- Camera-based expense receipt capture.
+- Local receipt image storage and preview.
+- Network connectivity monitoring.
 
-### Sprint 2 - User Interface and Navigation
+### Backend and Persistence
 
-During Sprint 2, I focused on developing the main user interface and navigation of the PennyWise application using Jetpack Compose.
+- Firebase email and password authentication.
+- Account-specific Room databases.
+- Optional Cloud Firestore synchronisation.
+- Persistent pending cloud operations.
+- Local financial operations during offline use.
+- Synchronisation retries during active app sessions.
 
-#### Completed Features
+### User Experience
 
-- Splash screen with PennyWise branding.
-- Dashboard with balance, income and expense summaries.
-- Transactions screen with search and filtering options.
-- Add Transaction screen with input fields.
-- Basic transaction input validation.
-- Transaction preview dialog.
-- Insights screen with monthly spending and category charts.
-- Budget screen with monthly budget editing.
-- Budget progress and remaining balance calculations.
-- Bottom navigation between the main sections.
-- Consistent colours, typography and UI components.
-
-### Sprint 3 - Database and Data Persistence
-
-During Sprint 3, I focused on converting the existing user interface into a functional expense tracking application using Room Database.
-
-The sample financial data was replaced with actual locally stored transactions. The Dashboard, Transactions, Insights and Budget screens are now connected to the application database.
-
-#### Completed Features
-
-- Room database configuration with transaction and budget tables.
-- Permanent local storage of income and expense transactions.
-- Create, Read, Update and Delete (CRUD) operations.
-- Dynamic transaction search and filtering.
-- Transaction details dialog.
-- Editing existing transactions.
-- Transaction deletion with confirmation.
-- Automatic calculation of income, expenses and balance.
-- Dynamic monthly spending bar chart.
-- Dynamic category spending donut chart.
-- Category-based spending insights.
-- Permanent monthly budget storage.
-- Synchronisation of budget information across application screens.
-- Budget approaching, reached and exceeded warnings.
-- Shared financial input validation.
-- Repository-level data validation.
-- Improved error handling and generic logging.
-- Android backup restrictions and security configuration.
-- Automated unit and database instrumentation testing.
-- Manual regression and persistence testing.
-
-#### Sprint 3 User Stories
-
-| ID | User Story | Development Status |
-|---|---|---|
-| US16 | Room Database Configuration | Completed |
-| US17 | Save Income and Expense Transactions | Completed |
-| US18 | Retrieve Transactions, Search and Filtering | Completed |
-| US19 | Edit and Delete Transactions | Completed |
-| US20 | Dashboard Financial Calculations | Completed |
-| US21 | Dynamic Spending Insights | Completed |
-| US22 | Permanent Budget Storage | Completed |
-| US23 | Data Validation and Security | Completed |
-| US24 | Database Testing and Evidence | Completed |
+- Custom launcher icon and branded splash screen.
+- Material Design 3 interface.
+- Connected application screens.
+- Light and dark theme support.
+- Input validation and error feedback.
+- Compact and landscape Compose previews.
 
 ## Application Screens
 
-| Screen | Description |
+| Screen | Purpose |
 |---|---|
-| Splash | Displays PennyWise branding when the application opens. |
-| Dashboard | Displays actual balance, income, expenses, recent transactions and monthly budget information. |
-| Transactions | Displays locally stored transactions with search, filtering, editing and deletion options. |
-| Add Transaction | Allows users to enter, validate and save new transactions or edit existing transactions. |
-| Insights | Displays actual monthly spending and category distribution using dynamic bar and donut charts. |
-| Budget | Allows users to view and update their monthly budget, remaining budget and category spending. |
-
-The Add Transaction screen is a supporting form within the transaction management feature.
-
-## Application Architecture
-
-PennyWise uses a layered application structure to separate the user interface, application state, business rules and database operations.
-
-The main application data flow is:
-
-    Jetpack Compose UI
-            |
-            v
-    PennyWise ViewModel
-            |
-            v
-    Repository and Financial Validation
-            |
-            v
-    Data Access Objects (DAO)
-            |
-            v
-    Room Database
-
-The ViewModel manages application state and financial calculations. The repository provides access to database operations and validates financial information before saving it.
-
-Room and Kotlin Flow are used to observe stored financial information and update the user interface when database records change.
-
-This structure helps improve maintainability, separation of responsibilities and testability.
-
-## Database Implementation
-
-PennyWise uses Room Database for local financial data storage.
-
-Database name: `pennywise_database`
-
-Database version: `2`
-
-### Transactions Table
-
-| Field | Data Type | Description |
-|---|---|---|
-| id | Long | Automatically generated primary key |
-| type | String | Income or Expense |
-| amountInPence | Long | Financial amount stored in integer pence |
-| description | String | Transaction description |
-| category | String | Transaction category |
-| notes | String | Optional transaction notes |
-| date | Long | Transaction date stored as a timestamp |
-
-### Budgets Table
-
-| Field | Data Type | Description |
-|---|---|---|
-| id | Int | Primary key for the budget record |
-| monthlyBudgetInPence | Long | Monthly budget stored in integer pence |
-| updatedAt | Long | Timestamp of the latest budget update |
-
-Financial amounts are stored as integer pence instead of floating-point values to reduce financial precision errors.
-
-The application currently stores one recurring monthly budget limit and calculates spending for the current calendar month.
-
-## Project Structure
-
-- `app/` - Android application source code.
-- `app/src/main/` - Main application files and resources.
-- `app/src/main/java/` - Kotlin source code.
-- `app/src/main/res/` - Android resources and configuration files.
-- `app/src/test/` - Local unit tests.
-- `app/src/androidTest/` - Android instrumentation tests.
-- `app/schemas/` - Exported Room database schemas.
-- `docs/Agile/` - Agile sprint documentation.
-- `docs/Evidence/` - Application screenshots and development evidence.
-- `gradle/` - Gradle configuration files.
-- `README.md` - Project information and setup instructions.
-
-### Kotlin Package Structure
-
-    com.nookaraju.pennywise/
-    |
-    |-- data/
-    |   |-- local/
-    |   |   |-- dao/
-    |   |   |-- entity/
-    |   |   |-- PennyWiseDatabase.kt
-    |   |-- repository/
-    |   |   |-- PennyWiseRepository.kt
-    |   |-- validation/
-    |       |-- FinancialValidator.kt
-    |
-    |-- ui/
-    |   |-- screens/
-    |   |-- theme/
-    |   |-- viewmodel/
-    |       |-- PennyWiseViewModel.kt
-    |
-    |-- MainActivity.kt
-
-## How to Run the Application
-
-### Requirements
-
-- Android Studio
-- Android SDK
-- Android emulator or compatible Android device
-- Minimum Android SDK: API 24
-- Compile SDK: API 37
-- Target SDK: API 37
-
-### Installation
-
-1. Clone the GitHub repository.
-2. Open the project in Android Studio.
-3. Select the required sprint branch.
-4. Allow Gradle to sync and download the required dependencies.
-5. Create or select an Android emulator.
-6. Click the Run button to launch PennyWise.
-
-Repository:
-
-https://github.com/yellanookaraju/PennyWise.git
-
-## Testing
-
-### Sprint 2 Testing
-
-During Sprint 2, I tested the application using the Android Emulator.
-
-The testing included:
-
-- Splash screen and application launch.
-- Screen navigation.
-- Transaction search and filtering.
-- Transaction input validation.
-- Transaction preview.
-- Spending charts.
-- Monthly budget editing.
-- Budget calculations.
-- Android back navigation.
-
-The following Gradle command was used:
-
-    .\gradlew.bat assembleDebug testDebugUnitTest
-
-Sprint 2 build result:
-
-- Status: BUILD SUCCESSFUL
-- Build duration: 12 seconds
-- Actionable tasks: 42
-- Executed tasks: 13
-- Up-to-date tasks: 29
-
-### Sprint 3 Automated Unit Testing
-
-The FinancialValidatorTest class was created to test financial input validation and business rules.
-
-The tests cover:
-
-- Valid and invalid financial amounts.
-- Minimum and maximum financial limits.
-- Decimal precision.
-- Transaction types.
-- Transaction categories.
-- Description and notes validation.
-- Invalid transaction dates.
-- Monthly budget validation.
-
-Test command:
-
-    .\gradlew.bat testDebugUnitTest --tests "com.nookaraju.pennywise.data.validation.FinancialValidatorTest"
-
-Test results:
-
-| Metric | Result |
-|---|---:|
-| Total tests | 30 |
-| Passed | 30 |
-| Failed | 0 |
-| Skipped | 0 |
-| Success rate | 100% |
-
-### Sprint 3 Room Database Instrumentation Testing
-
-The PennyWiseDatabaseTest class was created to verify Room database operations and repository behaviour.
-
-The tests use an isolated in-memory Room database.
-
-The tests cover:
-
-- Transaction insertion and retrieval.
-- Transaction updating and deletion.
-- Income and expense filtering.
-- Income and expense totals.
-- Balance calculations using database totals.
-- Monthly budget insertion and updating.
-- Repository-level financial validation.
-
-Test command:
-
-    .\gradlew.bat connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.nookaraju.pennywise.data.local.PennyWiseDatabaseTest"
-
-Test results:
-
-| Metric | Result |
-|---|---:|
-| Total tests | 20 |
-| Passed | 20 |
-| Failed | 0 |
-| Skipped | 0 |
-| Success rate | 100% |
-
-Instrumentation testing build result:
-
-- Status: BUILD SUCCESSFUL
-
----
-
-## Sprint 4 - Backend Integration, Security and Device Features
-
-**Status:** Implementation completed; extended testing pending.
-
-**Completion date:** 13 December 2026
-
-**Branch:** sprint-4
-
-### Implemented Features
-
-- Firebase Authentication using email and password.
-- User registration, login and logout.
-- Authentication session persistence.
-- Account-specific Room databases.
-- Optional Cloud Firestore synchronisation.
-- Transaction and budget synchronisation.
-- Persistent pending cloud changes and deletions.
-- Automatic synchronisation retries.
-- Optional biometric authentication.
-- Camera-based expense receipt capture.
-- Receipt image preview and local persistence.
-- Network connectivity monitoring.
-- Offline financial operations.
-- Automatic synchronisation after reconnection.
-- Jetpack Compose previews for multiple screen configurations.
-
-### Security and Privacy
-
-- Account-specific financial data storage.
-- Firestore ownership-based security rules.
-- Server-side financial data validation.
-- Explicit consent before enabling cloud synchronisation.
-- Private local receipt storage.
-- Restricted application backup and device transfer.
-- Cleartext network traffic disabled.
-- Release-build screenshot protection.
-- Sensitive configuration exclusions through .gitignore.
-
-### Database Improvements
-
-The Room database was upgraded to version 4.
-
-- Migration 2 to 3 introduces cloud identifiers,
-  synchronisation states and pending deletions.
-- Migration 3 to 4 introduces receipt attachment references.
-- Existing database records are preserved through migrations.
-
-### Updated Technology Stack
+| Splash | Application launch and branding |
+| Authentication | Registration and login |
+| Dashboard | Financial overview and recent transactions |
+| Transactions | Search, filter and manage records |
+| Add/Edit Transaction | Supporting transaction form |
+| Insights | Spending charts and category analysis |
+| Budget | Monthly budget management |
+| Biometric Lock | Optional application protection |
+
+The four core financial areas are Dashboard,
+Transactions, Insights and Budget. Authentication,
+splash, biometric protection and transaction forms
+support these areas.
+
+## Technology Stack
 
 | Technology | Purpose |
 |---|---|
 | Kotlin | Application development |
-| Jetpack Compose | User interface |
-| Room | Local financial data persistence |
-| Firebase Authentication | User authentication |
-| Cloud Firestore | Optional cloud synchronisation |
-| AndroidX Biometric | Biometric authentication |
-| Android Activity Result API | Camera receipt capture |
-| Android FileProvider | Controlled receipt file access |
-| ConnectivityManager | Network connectivity monitoring |
-| Kotlin Coroutines and Flow | Asynchronous operations |
-| Git and GitHub | Version control |
+| Android SDK | Mobile platform |
+| Jetpack Compose | Declarative user interface |
+| Material 3 | UI components and styling |
+| ViewModel | Application state management |
+| Coroutines and Flow | Asynchronous and reactive operations |
+| Room and SQLite | Local data persistence |
+| Firebase Authentication | Account authentication |
+| Cloud Firestore | Optional cloud data storage |
+| AndroidX Biometric | Device authentication |
+| Activity Result API | Camera integration |
+| FileProvider | Controlled receipt file access |
+| ConnectivityManager | Network monitoring |
+| JUnit | Automated unit testing |
+| AndroidJUnitRunner | Instrumentation testing |
+| Gradle and KSP | Build and code generation |
+| Git and GitHub | Source control |
 | Trello | Agile project management |
+| Figma | Interface design |
 
-### Application Architecture
+## Application Architecture
+
+PennyWise follows a layered architecture with
+separation between the user interface, application
+state, business rules and data storage.
 
     Jetpack Compose UI
             |
@@ -402,75 +118,289 @@ The Room database was upgraded to version 4.
             |
       Cloud Firestore
 
-Room remains the local source of truth.
+Firebase Authentication manages user identity.
 
-Cloud synchronisation requires user consent and an
-authenticated Firebase session.
+Room acts as the local source of truth. Kotlin Flow
+observes database changes and updates the interface.
 
-Receipt images remain stored locally and are not
-uploaded to Firestore.
+Cloud synchronisation is optional and requires an
+authenticated account and explicit user consent.
+
+## Database Design
+
+Room database version: 4
+
+Account-specific databases are identified using
+a hashed Firebase user identifier.
+
+### Transactions
+
+| Field | Type |
+|---|---|
+| id | Long - Primary key |
+| type | String |
+| amountInPence | Long |
+| description | String |
+| category | String |
+| notes | String |
+| date | Long |
+| cloudId | String - Unique |
+| syncState | String |
+| updatedAt | Long |
+| receiptFileName | Nullable String |
+
+### Budgets
+
+| Field | Type |
+|---|---|
+| id | Int - Primary key |
+| monthlyBudgetInPence | Long |
+| updatedAt | Long |
+| syncState | String |
+
+### Pending Deletions
+
+| Field | Type |
+|---|---|
+| cloudId | String - Primary key |
+| deletedAt | Long |
+
+Financial amounts are stored as integer pence to
+avoid floating-point rounding errors.
+
+The application stores a recurring monthly budget
+limit and calculates spending for the current month.
+
+Database migrations from version 2 to 3 and
+version 3 to 4 are implemented.
+
+## Development Progress
+
+### Sprint 1 - Project Foundation
+
+- Requirements and initial planning.
+- Android Studio project configuration.
+- GitHub repository and Trello workspace.
+- Initial application design.
+
+### Sprint 2 - User Interface and Navigation
+
+- Jetpack Compose application screens.
+- Splash screen and navigation.
+- Transaction forms and input validation.
+- Initial charts and budget interface.
+
+### Sprint 3 - Database and Persistence
+
+- Room database integration.
+- Transaction CRUD operations.
+- Reactive financial calculations.
+- Dynamic charts and persistent budgets.
+- Unit and database instrumentation testing.
+
+### Sprint 4 - Backend and Device Features
+
+- Firebase authentication.
+- Account-specific local databases.
+- Optional cloud synchronisation.
+- Biometric protection.
+- Camera receipt capture.
+- Offline functionality.
+- Security and privacy configuration.
+
+### Sprint 5 - Final Refinement
+
+- Functional and integration checks.
+- Firestore creation and update verification.
+- Security configuration review.
+- Launcher icon and splash refinement.
+- Final APK generation.
+- Automated unit-test regression.
+- Final documentation and submission preparation.
+
+Extended verification limitations are documented
+in the relevant sprint testing reports.
+
+## Setup Instructions
+
+### Requirements
+
+- Android Studio with compatible Gradle support.
+- Android SDK API 37.
+- Android emulator or compatible Android device.
+- Minimum Android version: API 24.
+- Compile SDK: API 37.
+- Target SDK: API 37.
+- Internet access for dependencies and Firebase setup.
+
+### Clone the Repository
+
+    git clone --branch sprint-5 https://github.com/yellanookaraju/PennyWise.git
+    cd PennyWise
+
+Alternatively, open the supplied Source directory
+from the ICA submission in Android Studio.
 
 ### Firebase Configuration
 
-The google-services.json file is excluded from Git.
+The google-services.json file is excluded from
+the public GitHub repository.
 
-To configure Firebase for a local development environment:
+To configure a development environment:
 
 1. Create or obtain access to a Firebase project.
-2. Register the Android application using the package
+2. Register an Android application with package
    name com.nookaraju.pennywise.
 3. Download google-services.json.
-4. Place the file inside the app directory.
+4. Place the file in the app directory.
 5. Enable Email/Password authentication.
 6. Create a Cloud Firestore database.
 7. Review and deploy the supplied firestore.rules.
-8. Synchronise Gradle and build the application.
+8. Synchronise the Android Studio project.
 
-Do not commit private credentials or service account keys.
+Do not include private service account keys or
+personal account credentials in the repository.
 
-### Testing Results
+### Build the Application
 
-| Metric | Result |
-|---|---:|
-| Unit tests | 31 |
-| Passed | 31 |
-| Failed | 0 |
-| Errors | 0 |
-| Skipped | 0 |
-| Unit-test pass rate | 100% |
-| Sprint 4 evidence files | 21 |
+From the project root on Windows:
 
-Initial manual integration checks covered authentication,
-cloud upload, biometric protection, camera receipt capture
-and offline recovery.
+    .\gradlew.bat :app:assembleDebug
 
-Extended integration and security testing remains pending.
+APK output:
 
-### Sprint 4 Documentation
+    app/build/outputs/apk/debug/app-debug.apk
 
-- [Sprint 4 Plan](docs/Agile/Sprint%204/Sprint%204%20Plan.docx)
-- [Sprint 4 Testing Report](docs/Agile/Sprint%204/Sprint%204%20Testing%20Report.md)
-- [Security and Privacy](docs/Agile/Sprint%204/Security%20and%20Privacy.md)
-- [Sprint 4 Evidence](docs/Evidence/Sprint%204/)
-- [Firestore Security Rules](firestore.rules)
+Select an emulator or compatible Android device
+in Android Studio and click Run.
 
-### Known Limitations
+Create a test account using the registration screen.
+
+Use fictional financial records for demonstration.
+
+Biometric functionality requires a compatible
+device with biometric authentication or supported
+device credentials configured.
+
+## Testing
+
+### Automated Test Results
+
+| Test stage | Total | Passed |
+|---|---:|---:|
+| Sprint 3 financial validation | 30 | 30 |
+| Sprint 3 database instrumentation | 20 | 20 |
+| Sprint 4 unit tests | 31 | 31 |
+| Sprint 5 final unit tests | 31 | 31 |
+
+These are separate test runs and should not be
+interpreted as 112 unique automated tests.
+
+Final Sprint 5 unit-test results:
+
+- Total: 31
+- Passed: 31
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+
+Final debug APK:
+
+- Size: 18,693,139 bytes
+- Generated: 13 December 2026
+
+### Unit Test Command
+
+    .\gradlew.bat :app:testDebugUnitTest
+
+### Database Instrumentation Test Command
+
+    .\gradlew.bat connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.nookaraju.pennywise.data.local.PennyWiseDatabaseTest"
+
+Instrumentation tests should be performed on a
+separate test emulator where possible.
+
+## Security and Privacy
+
+- Firebase authentication manages account identity.
+- Firestore rules restrict access by account owner.
+- Financial input is validated locally and in rules.
+- Cloud synchronisation requires user consent.
+- Receipt images remain in private local storage.
+- Biometric protection is optional.
+- Cleartext network traffic is disabled.
+- Application backup and transfer are restricted.
+- Screenshot protection is configured for non-debug builds.
+
+These controls are intended to reduce privacy and
+security risks in the academic prototype.
+
+## Known Limitations
 
 - Application-level database encryption is not implemented.
 - Cloud synchronisation operates during active app sessions.
 - Multi-device conflict handling remains limited.
 - Remote deletion propagation requires improvement.
+- Extended offline and account-isolation tests remain pending.
 - Firestore cache security requires further review.
-- Extended biometric and camera lifecycle tests are pending.
+- Extended biometric and camera lifecycle tests remain pending.
+- Release-build security behaviour is not fully verified.
 - Full GDPR compliance has not been established.
 
-### Sprint 5 Objectives
+PennyWise is an academic prototype and is not
+intended to be treated as a production-ready
+financial application.
 
-- Final application integration testing.
-- Security and privacy verification.
-- Application usability improvements.
-- Bug fixes and regression testing.
-- Final evidence collection.
-- Agile documentation completion.
-- Presentation and demonstration preparation.
-- Final ICA submission preparation.
+## Project Structure
+
+    app/
+        src/main/
+        src/test/
+        src/androidTest/
+        schemas/
+    docs/
+        Agile/
+        Evidence/
+    gradle/
+    firestore.rules
+    README.md
+
+## Documentation
+
+- [Sprint 1](docs/Agile/Sprint%201/)
+- [Sprint 2](docs/Agile/Sprint%202/)
+- [Sprint 3](docs/Agile/Sprint%203/)
+- [Sprint 4](docs/Agile/Sprint%204/)
+- [Sprint 5](docs/Agile/Sprint%205/)
+- [Development Evidence](docs/Evidence/)
+- [Security and Privacy](docs/Agile/Sprint%204/Security%20and%20Privacy.md)
+- [Final Build Report](docs/Agile/Sprint%205/Final%20Build%20and%20Regression%20Report.md)
+- [Firestore Security Rules](firestore.rules)
+
+## Project Management
+
+GitHub:
+https://github.com/yellanookaraju/PennyWise
+
+Trello:
+https://trello.com/b/YTF6FwRn/pennywise-mobile-app-development
+
+The project follows five Scrum-based development
+iterations supported by sprint planning, task
+tracking, source control and testing evidence.
+
+## Acknowledgements
+
+PennyWise was developed for the Mobile App
+Development module at Teesside University using
+Android development tools and third-party libraries.
+
+Third-party dependencies remain subject to their
+respective licences and terms of use.
+
+## Technical Design Documentation
+
+- [System Architecture](docs/Design/System%20Architecture.md)
+- [Application Navigation](docs/Design/Application%20Navigation.md)
+- [Database Design](docs/Design/Database%20Design.md)
+- [Development Evidence Index](docs/Evidence/README.md)
