@@ -47,6 +47,10 @@ ksp {
 
 dependencies {
 
+    // Biometric Authentication
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment)
+
     // Existing Android and Compose dependencies
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

@@ -6,16 +6,20 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.nookaraju.pennywise.data.local.dao.TransactionDao
 import com.nookaraju.pennywise.data.local.dao.BudgetDao
+import com.nookaraju.pennywise.data.local.dao.SyncDao
 import com.nookaraju.pennywise.data.local.entity.TransactionEntity
 import com.nookaraju.pennywise.data.local.entity.BudgetEntity
+import com.nookaraju.pennywise.data.local.entity.PendingDeletionEntity
+import com.nookaraju.pennywise.data.local.migration.DatabaseMigrations
 import java.security.MessageDigest
 
 @Database(
     entities = [
         TransactionEntity::class,
-        BudgetEntity::class
+        BudgetEntity::class,
+        PendingDeletionEntity::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = true
 )
 abstract class PennyWiseDatabase : RoomDatabase() {
@@ -24,18 +28,16 @@ abstract class PennyWiseDatabase : RoomDatabase() {
 
     abstract fun budgetDao(): BudgetDao
 
+    abstract fun syncDao(): SyncDao
+
     companion object {
 
-        // Existing Sprint 3 database
         @Volatile
         private var INSTANCE: PennyWiseDatabase? = null
 
-        // Separate database instances for authenticated users
         private val userDatabases =
             mutableMapOf<String, PennyWiseDatabase>()
 
-        // Existing database connection
-        // Temporarily retained during authentication integration
         fun getDatabase(
             context: Context
         ): PennyWiseDatabase {
@@ -47,15 +49,17 @@ abstract class PennyWiseDatabase : RoomDatabase() {
                     PennyWiseDatabase::class.java,
                     "pennywise_database"
                 )
+                    .addMigrations(
+                        DatabaseMigrations.MIGRATION_2_3,
+                        DatabaseMigrations.MIGRATION_3_4
+                    )
                     .build()
                     .also { database ->
-
                         INSTANCE = database
                     }
             }
         }
 
-        // Retrieve a database for a specific authenticated user
         fun getUserDatabase(
             context: Context,
             userId: String
@@ -75,12 +79,16 @@ abstract class PennyWiseDatabase : RoomDatabase() {
                         context.applicationContext,
                         PennyWiseDatabase::class.java,
                         databaseName
-                    ).build()
+                    )
+                        .addMigrations(
+                            DatabaseMigrations.MIGRATION_2_3,
+                        DatabaseMigrations.MIGRATION_3_4
+                        )
+                        .build()
                 }
             }
         }
 
-        // Generate a safe database filename
         private fun createDatabaseName(
             userId: String
         ): String {
@@ -89,14 +97,12 @@ abstract class PennyWiseDatabase : RoomDatabase() {
                 .getInstance("SHA-256")
                 .digest(userId.toByteArray(Charsets.UTF_8))
                 .joinToString("") { byte ->
-
                     "%02x".format(byte.toInt() and 0xff)
                 }
 
             return "pennywise_user_$hashedUserId"
         }
 
-        // Close a user's database without deleting records
         fun closeUserDatabase(userId: String) {
 
             require(userId.isNotBlank()) {

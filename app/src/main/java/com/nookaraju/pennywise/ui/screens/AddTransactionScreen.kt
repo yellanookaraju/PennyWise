@@ -28,12 +28,14 @@ fun AddTransactionScreen(
     isSaving: Boolean = false,
     onCancel: () -> Unit = {},
     initialTransaction: TransactionEntity? = null,
+    receiptAccountId: String? = null,
     onSaveTransaction: (
         String,
         Long,
         String,
         String,
-        String
+        String,
+        String?
     ) -> Unit
 ) {
 
@@ -65,6 +67,10 @@ fun AddTransactionScreen(
 
     var notes by rememberSaveable(transactionId) {
         mutableStateOf(initialTransaction?.notes ?: "")
+    }
+
+    var receiptFileName by rememberSaveable(transactionId) {
+        mutableStateOf(initialTransaction?.receiptFileName)
     }
 
     var expanded by remember {
@@ -379,6 +385,22 @@ fun AddTransactionScreen(
             shape = RoundedCornerShape(14.dp)
         )
 
+        // Optional receipt attachment for expenses
+        if (
+            transactionType == "Expense" &&
+            receiptAccountId != null
+        ) {
+
+            ReceiptCaptureControl(
+                userId = receiptAccountId,
+                receiptFileName = receiptFileName,
+                onReceiptChanged = { fileName ->
+                    receiptFileName = fileName
+                },
+                enabled = !isSaving
+            )
+        }
+
         // Save or update transaction
         Button(
             onClick = {
@@ -398,7 +420,12 @@ fun AddTransactionScreen(
                         pence,
                         description.trim(),
                         category,
-                        notes.trim()
+                        notes.trim(),
+                        if (transactionType == "Expense") {
+                            receiptFileName
+                        } else {
+                            null
+                        }
                     )
                 }
             },
@@ -477,7 +504,7 @@ private fun AddTransactionScreenPreview() {
             isSaving = false,
             onCancel = {},
             initialTransaction = null,
-            onSaveTransaction = { _, _, _, _, _ -> }
+            onSaveTransaction = { _, _, _, _, _, _ -> }
         )
     }
 }
@@ -502,7 +529,7 @@ private fun EditTransactionScreenPreview() {
             isSaving = false,
             onCancel = {},
             initialTransaction = sampleTransaction,
-            onSaveTransaction = { _, _, _, _, _ -> }
+            onSaveTransaction = { _, _, _, _, _, _ -> }
         )
     }
 }

@@ -1,34 +1,47 @@
-package com.nookaraju.pennywise.data.repository
+﻿package com.nookaraju.pennywise.data.repository
 
+import androidx.room.withTransaction
+import com.nookaraju.pennywise.data.local.PennyWiseDatabase
 import com.nookaraju.pennywise.data.local.dao.TransactionDao
 import com.nookaraju.pennywise.data.local.dao.BudgetDao
 import com.nookaraju.pennywise.data.local.entity.TransactionEntity
 import com.nookaraju.pennywise.data.local.entity.BudgetEntity
+import com.nookaraju.pennywise.data.local.entity.PendingDeletionEntity
 import com.nookaraju.pennywise.data.validation.FinancialValidator
 import kotlinx.coroutines.flow.Flow
+import java.util.UUID
 
 class PennyWiseRepository(
     private val transactionDao: TransactionDao,
-    private val budgetDao: BudgetDao
+    private val budgetDao: BudgetDao,
+    private val database: PennyWiseDatabase? = null
 ) {
 
-    // Retrieve all transactions
     val allTransactions: Flow<List<TransactionEntity>> =
         transactionDao.getAllTransactions()
 
-    // Retrieve total income
     val totalIncome: Flow<Long> =
         transactionDao.getTotalIncome()
 
-    // Retrieve total expenses
     val totalExpenses: Flow<Long> =
         transactionDao.getTotalExpenses()
 
-    // Retrieve monthly budget
     val monthlyBudget: Flow<BudgetEntity?> =
         budgetDao.getBudget()
 
-    // Save a new transaction
+    private suspend fun <T> atomicOperation(
+        operation: suspend () -> T
+    ): T {
+        return if (database != null) {
+            database.withTransaction {
+                operation()
+            }
+        } else {
+            operation()
+        }
+    }
+
+    // Insert a new transaction with a persistent cloud ID
     suspend fun insertTransaction(
         transaction: TransactionEntity
     ): Long {
@@ -40,12 +53,18 @@ class PennyWiseRepository(
         val validatedTransaction =
             FinancialValidator.validateTransaction(transaction)
 
+        val newTransaction = validatedTransaction.copy(
+            cloudId = UUID.randomUUID().toString(),
+            syncState = "LOCAL_ONLY",
+            updatedAt = System.currentTimeMillis()
+        )
+
         return transactionDao.insertTransaction(
-            validatedTransaction
+            newTransaction
         )
     }
 
-    // Update an existing transaction
+    // Update a transaction without changing its cloud ID
     suspend fun updateTransaction(
         transaction: TransactionEntity
     ) {
@@ -57,12 +76,39 @@ class PennyWiseRepository(
         val validatedTransaction =
             FinancialValidator.validateTransaction(transaction)
 
-        transactionDao.updateTransaction(
-            validatedTransaction
-        )
+        atomicOperation {
+
+            val existingTransaction =
+                transactionDao.getTransactionById(
+                    transaction.id
+                ) ?: throw IllegalArgumentException(
+                    "Transaction does not exist."
+                )
+
+            val nextSyncState =
+                if (existingTransaction.syncState == "LOCAL_ONLY") {
+                    "LOCAL_ONLY"
+                } else {
+                    "PENDING"
+                }
+
+            val updatedTransaction =
+                validatedTransaction.copy(
+                    cloudId = existingTransaction.cloudId,
+                    syncState = nextSyncState,
+                    updatedAt = maxOf(
+                        System.currentTimeMillis(),
+                        existingTransaction.updatedAt + 1
+                    )
+                )
+
+            transactionDao.updateTransaction(
+                updatedTransaction
+            )
+        }
     }
 
-    // Delete an existing transaction
+    // Delete locally and preserve pending cloud deletions
     suspend fun deleteTransaction(
         transaction: TransactionEntity
     ) {
@@ -71,10 +117,33 @@ class PennyWiseRepository(
             "Invalid transaction ID."
         }
 
-        transactionDao.deleteTransaction(transaction)
+        atomicOperation {
+
+            val existingTransaction =
+                transactionDao.getTransactionById(
+                    transaction.id
+                ) ?: return@atomicOperation
+
+            if (existingTransaction.syncState != "LOCAL_ONLY") {
+
+                val activeDatabase = checkNotNull(database) {
+                    "Database required for cloud deletion."
+                }
+
+                activeDatabase.syncDao().savePendingDeletion(
+                    PendingDeletionEntity(
+                        cloudId = existingTransaction.cloudId
+                    )
+                )
+            }
+
+            transactionDao.deleteTransaction(
+                existingTransaction
+            )
+        }
     }
 
-    // Retrieve a transaction by ID
+    // Retrieve a transaction by its local ID
     suspend fun getTransactionById(
         id: Long
     ): TransactionEntity? {
@@ -103,12 +172,31 @@ class PennyWiseRepository(
 
         FinancialValidator.validateBudget(amountInPence)
 
-        val budget = BudgetEntity(
-            id = 1,
-            monthlyBudgetInPence = amountInPence,
-            updatedAt = System.currentTimeMillis()
-        )
+        atomicOperation {
 
-        budgetDao.saveBudget(budget)
+            val existingBudget = budgetDao.getCurrentBudget()
+
+            val nextSyncState =
+                if (
+                    existingBudget == null ||
+                    existingBudget.syncState == "LOCAL_ONLY"
+                ) {
+                    "LOCAL_ONLY"
+                } else {
+                    "PENDING"
+                }
+
+            val budget = BudgetEntity(
+                id = 1,
+                monthlyBudgetInPence = amountInPence,
+                updatedAt = maxOf(
+                    System.currentTimeMillis(),
+                    (existingBudget?.updatedAt ?: 0L) + 1
+                ),
+                syncState = nextSyncState
+            )
+
+            budgetDao.saveBudget(budget)
+        }
     }
 }

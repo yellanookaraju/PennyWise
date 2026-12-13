@@ -1,6 +1,17 @@
 package com.nookaraju.pennywise.ui.viewmodel
 
+import androidx.room.withTransaction
+import com.nookaraju.pennywise.data.cloud.FirestoreRepository
+import com.nookaraju.pennywise.data.sync.CloudSyncPreferences
+import com.nookaraju.pennywise.data.sync.SyncCoordinator
+import com.nookaraju.pennywise.data.sync.SyncStatus
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+
 import android.app.Application
+import com.nookaraju.pennywise.data.network.NetworkMonitor
+import com.nookaraju.pennywise.data.receipt.ReceiptStorage
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
@@ -41,6 +52,28 @@ class PennyWiseViewModel(
 
     private val firebaseAuth = FirebaseAuth.getInstance()
 
+    val receiptAccountId: String
+        get() = userId
+
+    private val receiptStorage =
+        ReceiptStorage(application, userId)
+
+    private fun validateReceipt(
+        transaction: TransactionEntity
+    ) {
+
+        transaction.receiptFileName?.let { fileName ->
+
+            require(transaction.type == "Expense") {
+                "Receipts are supported for expenses only."
+            }
+
+            require(receiptStorage.receiptExists(fileName)) {
+                "Receipt file is unavailable."
+            }
+        }
+    }
+
     init {
         require(userId.isNotBlank()) {
             "A valid user ID is required."
@@ -61,7 +94,8 @@ class PennyWiseViewModel(
     // Initialise repository
     private val repository = PennyWiseRepository(
         database.transactionDao(),
-        database.budgetDao()
+        database.budgetDao(),
+        database
     )
 
     // Error message state
@@ -208,6 +242,150 @@ class PennyWiseViewModel(
             initialValue = PennyWiseUiState()
         )
 
+
+    // Account-specific cloud synchronisation
+    private val cloudPreferences =
+        CloudSyncPreferences(application, userId)
+
+    private val _cloudSyncEnabled =
+        MutableStateFlow(cloudPreferences.isEnabled())
+
+    val cloudSyncEnabled =
+        _cloudSyncEnabled.asStateFlow()
+
+    private val syncCoordinator =
+        SyncCoordinator(
+            database = database,
+            userId = userId,
+            cloudRepository = FirestoreRepository(userId),
+            isSyncEnabled = {
+                _cloudSyncEnabled.value
+            }
+        )
+
+    val cloudSyncStatus = syncCoordinator.status
+    val lastSyncedAt = syncCoordinator.lastSyncedAt
+
+    private val networkMonitor = NetworkMonitor(application)
+
+    private var networkJob: Job? = null
+
+    private var syncJob: Job? = null
+    private var retryJob: Job? = null
+
+    fun setCloudSyncEnabled(enabled: Boolean) {
+
+        if (!hasValidSession()) return
+
+        cloudPreferences.setEnabled(enabled)
+        _cloudSyncEnabled.value = enabled
+
+        if (enabled) {
+            syncNow()
+        } else {
+            syncJob?.cancel()
+        }
+    }
+
+    fun syncNow() {
+
+        if (!hasValidSession()) return
+        if (!_cloudSyncEnabled.value) return
+        if (!networkMonitor.isOnline()) {
+            syncCoordinator.markOffline()
+            return
+        }
+
+        if (syncJob?.isActive == true) return
+
+        syncJob = viewModelScope.launch {
+
+            try {
+
+                database.withTransaction {
+
+                    if (
+                        hasValidSession() &&
+                        _cloudSyncEnabled.value
+                    ) {
+                        database.syncDao()
+                            .queueLocalTransactions()
+
+                        database.syncDao()
+                            .queueLocalBudget()
+                    }
+                }
+
+                if (
+                    hasValidSession() &&
+                    _cloudSyncEnabled.value
+                ) {
+                    if (networkMonitor.isOnline()) {
+                        syncCoordinator.synchronise()
+                    } else {
+                        syncCoordinator.markOffline()
+                    }
+                }
+
+            } catch (exception: CancellationException) {
+                throw exception
+
+            } catch (exception: Exception) {
+
+                if (hasValidSession()) {
+                    _errorMessage.value =
+                        "Cloud sync unavailable. Local records are safe."
+                }
+            }
+        }
+    }
+
+    // Monitor connectivity during the authenticated session
+    init {
+        networkJob = viewModelScope.launch {
+
+            networkMonitor.connectivity.collect { online ->
+
+                if (hasValidSession() && _cloudSyncEnabled.value) {
+
+                    if (online) {
+
+                        syncJob?.join()
+
+                        if (hasValidSession() &&
+                            _cloudSyncEnabled.value &&
+                            networkMonitor.isOnline()
+                        ) {
+                            syncNow()
+                        }
+
+                    } else {
+
+                        syncJob?.cancel()
+                        syncJob?.join()
+                        syncCoordinator.markOffline()
+                    }
+                }
+            }
+        }
+    }
+
+    // Retry synchronisation during an active app session
+    init {
+
+        retryJob = viewModelScope.launch {
+
+            while (isActive && hasValidSession()) {
+
+                if (_cloudSyncEnabled.value) {
+                    syncNow()
+                }
+
+                delay(30000L)
+            }
+        }
+    }
+
     // Add a new transaction
     fun addTransaction(
         type: String,
@@ -215,6 +393,7 @@ class PennyWiseViewModel(
         description: String,
         category: String,
         notes: String = "",
+        receiptFileName: String? = null,
         onSuccess: () -> Unit = {}
     ) {
 
@@ -228,13 +407,16 @@ class PennyWiseViewModel(
                 amountInPence = amountInPence,
                 description = description,
                 category = category,
-                notes = notes
+                notes = notes,
+                receiptFileName = receiptFileName
             )
 
             val validatedTransaction =
                 FinancialValidator.validateTransaction(
                     transaction
                 )
+
+            validateReceipt(validatedTransaction)
 
             repository.insertTransaction(
                 validatedTransaction
@@ -264,9 +446,23 @@ class PennyWiseViewModel(
                     transaction
                 )
 
+            validateReceipt(validatedTransaction)
+
+            val previousReceipt =
+                repository.getTransactionById(
+                    transaction.id
+                )?.receiptFileName
+
             repository.updateTransaction(
                 validatedTransaction
             )
+
+            if (
+                previousReceipt != null &&
+                previousReceipt != validatedTransaction.receiptFileName
+            ) {
+                deleteUnusedReceipt(previousReceipt)
+            }
 
             refreshMonth()
         }
@@ -287,7 +483,16 @@ class PennyWiseViewModel(
                 "Invalid transaction ID."
             }
 
+            val previousReceipt =
+                repository.getTransactionById(
+                    transaction.id
+                )?.receiptFileName
+
             repository.deleteTransaction(transaction)
+
+            previousReceipt?.let {
+                deleteUnusedReceipt(it)
+            }
 
             refreshMonth()
         }
@@ -311,6 +516,36 @@ class PennyWiseViewModel(
             repository.saveBudget(amountInPence)
 
             refreshMonth()
+        }
+    }
+
+    private suspend fun deleteUnusedReceipt(
+        fileName: String
+    ) {
+        try {
+            kotlinx.coroutines.withContext(
+                kotlinx.coroutines.Dispatchers.IO
+            ) {
+                if (hasValidSession()) {
+
+                    val transactions =
+                        repository.allTransactions.first()
+
+                    if (
+                        transactions.none {
+                            it.receiptFileName == fileName
+                        }
+                    ) {
+                        if (!receiptStorage.deleteReceipt(fileName)) {
+                            Log.w(TAG, "Receipt cleanup incomplete")
+                        }
+                    }
+                }
+            }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Log.w(TAG, "Receipt cleanup incomplete")
         }
     }
 
@@ -367,6 +602,7 @@ class PennyWiseViewModel(
                 operation()
 
                 operationSuccessful = true
+                syncNow()
 
             } catch (exception: CancellationException) {
 
@@ -451,6 +687,9 @@ class PennyWiseViewModel(
 
     // Remove authentication listener
     override fun onCleared() {
+        networkJob?.cancel()
+        syncJob?.cancel()
+        retryJob?.cancel()
 
         _sessionActive.value = false
 
@@ -488,3 +727,4 @@ class PennyWiseViewModel(
         }
     }
 }
+

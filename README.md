@@ -321,3 +321,156 @@ Test results:
 Instrumentation testing build result:
 
 - Status: BUILD SUCCESSFUL
+
+---
+
+## Sprint 4 - Backend Integration, Security and Device Features
+
+**Status:** Implementation completed; extended testing pending.
+
+**Completion date:** 13 December 2026
+
+**Branch:** sprint-4
+
+### Implemented Features
+
+- Firebase Authentication using email and password.
+- User registration, login and logout.
+- Authentication session persistence.
+- Account-specific Room databases.
+- Optional Cloud Firestore synchronisation.
+- Transaction and budget synchronisation.
+- Persistent pending cloud changes and deletions.
+- Automatic synchronisation retries.
+- Optional biometric authentication.
+- Camera-based expense receipt capture.
+- Receipt image preview and local persistence.
+- Network connectivity monitoring.
+- Offline financial operations.
+- Automatic synchronisation after reconnection.
+- Jetpack Compose previews for multiple screen configurations.
+
+### Security and Privacy
+
+- Account-specific financial data storage.
+- Firestore ownership-based security rules.
+- Server-side financial data validation.
+- Explicit consent before enabling cloud synchronisation.
+- Private local receipt storage.
+- Restricted application backup and device transfer.
+- Cleartext network traffic disabled.
+- Release-build screenshot protection.
+- Sensitive configuration exclusions through .gitignore.
+
+### Database Improvements
+
+The Room database was upgraded to version 4.
+
+- Migration 2 to 3 introduces cloud identifiers,
+  synchronisation states and pending deletions.
+- Migration 3 to 4 introduces receipt attachment references.
+- Existing database records are preserved through migrations.
+
+### Updated Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Kotlin | Application development |
+| Jetpack Compose | User interface |
+| Room | Local financial data persistence |
+| Firebase Authentication | User authentication |
+| Cloud Firestore | Optional cloud synchronisation |
+| AndroidX Biometric | Biometric authentication |
+| Android Activity Result API | Camera receipt capture |
+| Android FileProvider | Controlled receipt file access |
+| ConnectivityManager | Network connectivity monitoring |
+| Kotlin Coroutines and Flow | Asynchronous operations |
+| Git and GitHub | Version control |
+| Trello | Agile project management |
+
+### Application Architecture
+
+    Jetpack Compose UI
+            |
+        ViewModel
+            |
+        Repository
+            |
+       Room Database
+            |
+      Sync Coordinator
+            |
+      Cloud Firestore
+
+Room remains the local source of truth.
+
+Cloud synchronisation requires user consent and an
+authenticated Firebase session.
+
+Receipt images remain stored locally and are not
+uploaded to Firestore.
+
+### Firebase Configuration
+
+The google-services.json file is excluded from Git.
+
+To configure Firebase for a local development environment:
+
+1. Create or obtain access to a Firebase project.
+2. Register the Android application using the package
+   name com.nookaraju.pennywise.
+3. Download google-services.json.
+4. Place the file inside the app directory.
+5. Enable Email/Password authentication.
+6. Create a Cloud Firestore database.
+7. Review and deploy the supplied firestore.rules.
+8. Synchronise Gradle and build the application.
+
+Do not commit private credentials or service account keys.
+
+### Testing Results
+
+| Metric | Result |
+|---|---:|
+| Unit tests | 31 |
+| Passed | 31 |
+| Failed | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Unit-test pass rate | 100% |
+| Sprint 4 evidence files | 21 |
+
+Initial manual integration checks covered authentication,
+cloud upload, biometric protection, camera receipt capture
+and offline recovery.
+
+Extended integration and security testing remains pending.
+
+### Sprint 4 Documentation
+
+- [Sprint 4 Plan](docs/Agile/Sprint%204/Sprint%204%20Plan.docx)
+- [Sprint 4 Testing Report](docs/Agile/Sprint%204/Sprint%204%20Testing%20Report.md)
+- [Security and Privacy](docs/Agile/Sprint%204/Security%20and%20Privacy.md)
+- [Sprint 4 Evidence](docs/Evidence/Sprint%204/)
+- [Firestore Security Rules](firestore.rules)
+
+### Known Limitations
+
+- Application-level database encryption is not implemented.
+- Cloud synchronisation operates during active app sessions.
+- Multi-device conflict handling remains limited.
+- Remote deletion propagation requires improvement.
+- Firestore cache security requires further review.
+- Extended biometric and camera lifecycle tests are pending.
+- Full GDPR compliance has not been established.
+
+### Sprint 5 Objectives
+
+- Final application integration testing.
+- Security and privacy verification.
+- Application usability improvements.
+- Bug fixes and regression testing.
+- Final evidence collection.
+- Agile documentation completion.
+- Presentation and demonstration preparation.
+- Final ICA submission preparation.

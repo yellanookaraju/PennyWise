@@ -21,3 +21,27 @@ captures/
 *.keystore
 # Firebase local configuration
 /app/google-services.json
+
+# Sensitive credentials and environment configuration
+.env
+.env.*
+!.env.example
+secrets.properties
+keystore.properties
+key.properties
+*service-account*.json
+*firebase-adminsdk*.json
+*.pem
+*.p12
+
+# Local databases and sensitive data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Firebase debug logs
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

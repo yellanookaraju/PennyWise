@@ -1,7 +1,8 @@
 package com.nookaraju.pennywise
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.nookaraju.pennywise.data.sync.SyncStatus
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
@@ -30,10 +31,20 @@ import com.nookaraju.pennywise.ui.preview.PennyWisePreviewData
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Protect financial information in production builds.
+        // Debug builds permit screenshots for ICA evidence.
+        if ((applicationInfo.flags and
+                android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0
+        ) {
+            window.addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SECURE
+            )
+        }
 
         enableEdgeToEdge()
 
@@ -53,8 +64,17 @@ private data class NavigationItem(
 @Composable
 fun PennyWiseApp(
     pennyWiseViewModel: PennyWiseViewModel,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    biometricEnabled: Boolean = false,
+    onBiometricEnabledChange: (Boolean) -> Unit = {}
 ) {
+
+
+    val cloudSyncEnabled by pennyWiseViewModel.cloudSyncEnabled
+        .collectAsStateWithLifecycle()
+
+    val cloudSyncStatus by pennyWiseViewModel.cloudSyncStatus
+        .collectAsStateWithLifecycle()
 
     // Observe shared financial data
     val uiState by pennyWiseViewModel.uiState
@@ -69,8 +89,19 @@ fun PennyWiseApp(
 
     PennyWiseAppContent(
         uiState = uiState,
+        receiptAccountId = pennyWiseViewModel.receiptAccountId,
         isSaving = isSaving,
         errorMessage = errorMessage,
+        cloudSyncEnabled = cloudSyncEnabled,
+        cloudSyncStatus = cloudSyncStatus,
+        onCloudSyncEnabledChange = {
+            pennyWiseViewModel.setCloudSyncEnabled(it)
+        },
+        onSyncNow = {
+            pennyWiseViewModel.syncNow()
+        },
+        biometricEnabled = biometricEnabled,
+        onBiometricEnabledChange = onBiometricEnabledChange,
         onLogout = onLogout,
 
         onClearError = {
@@ -87,6 +118,7 @@ fun PennyWiseApp(
             description,
             category,
             notes,
+            receiptFileName,
             onSuccess ->
 
             pennyWiseViewModel.addTransaction(
@@ -95,6 +127,7 @@ fun PennyWiseApp(
                 description = description,
                 category = category,
                 notes = notes,
+                receiptFileName = receiptFileName,
                 onSuccess = onSuccess
             )
         },
@@ -137,7 +170,14 @@ private fun PennyWiseAppContent(
     isSaving: Boolean = false,
     errorMessage: String? = null,
     initialScreen: String = "dashboard",
+    receiptAccountId: String? = null,
+    cloudSyncEnabled: Boolean = false,
+    cloudSyncStatus: SyncStatus = SyncStatus.IDLE,
+    onCloudSyncEnabledChange: (Boolean) -> Unit = {},
+    onSyncNow: () -> Unit = {},
 
+    biometricEnabled: Boolean = false,
+    onBiometricEnabledChange: (Boolean) -> Unit = {},
     onLogout: () -> Unit = {},
     onClearError: () -> Unit = {},
     onRefreshMonth: () -> Unit = {},
@@ -148,8 +188,9 @@ private fun PennyWiseAppContent(
         String,
         String,
         String,
+        String?,
         () -> Unit
-    ) -> Unit = { _, _, _, _, _, _ -> },
+    ) -> Unit = { _, _, _, _, _, _, _ -> },
 
     onUpdateTransaction: (
         TransactionEntity,
@@ -354,6 +395,19 @@ private fun PennyWiseAppContent(
                         horizontalArrangement =
                             Arrangement.End
                     ) {
+
+                        BiometricSecurityControl(
+                            enabled = biometricEnabled,
+                            onEnabledChange = onBiometricEnabledChange,
+                            isSaving = isSaving
+                        )
+
+                        CloudSyncControl(
+                            enabled = cloudSyncEnabled,
+                            status = cloudSyncStatus,
+                            onEnabledChange = onCloudSyncEnabledChange,
+                            onSyncNow = onSyncNow
+                        )
 
                         TextButton(
                             onClick = {
@@ -579,6 +633,7 @@ private fun PennyWiseAppContent(
                                     AddTransactionScreen(
 
                                         isSaving = isSaving,
+                                        receiptAccountId = receiptAccountId,
 
                                         initialTransaction =
                                             editingTransaction,
@@ -596,7 +651,8 @@ private fun PennyWiseAppContent(
                                             amount,
                                             description,
                                             category,
-                                            notes ->
+                                            notes,
+                                            receiptFileName ->
 
                                             val originalTransaction =
                                                 editingTransaction
@@ -612,9 +668,9 @@ private fun PennyWiseAppContent(
                                                     description,
                                                     category,
                                                     notes,
+                                                    receiptFileName,
                                                     {
-
-                                                            closeAddTransaction()
+                                                        closeAddTransaction()
 
                                                             showSuccessMessage(
                                                                 "Transaction saved successfully"
@@ -641,7 +697,8 @@ private fun PennyWiseAppContent(
                                                         category =
                                                             category,
 
-                                                        notes = notes
+                                                        notes = notes,
+                                                        receiptFileName = receiptFileName
                                                     )
 
                                                 // Update existing Room record
@@ -1004,3 +1061,4 @@ private fun PennyWiseBudgetPreview() {
         )
     }
 }
+

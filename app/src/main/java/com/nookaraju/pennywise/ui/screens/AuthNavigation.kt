@@ -130,8 +130,16 @@ private fun AuthenticatedSession(
             factory = factory
         )
 
-    PennyWiseApp(
-        pennyWiseViewModel = pennyWiseViewModel,
+    BiometricSessionGate(
+        userId = userId,
         onLogout = onLogout
-    )
+    ) { biometricEnabled, onBiometricEnabledChange ->
+
+        PennyWiseApp(
+            pennyWiseViewModel = pennyWiseViewModel,
+            onLogout = onLogout,
+            biometricEnabled = biometricEnabled,
+            onBiometricEnabledChange = onBiometricEnabledChange
+        )
+    }
 }

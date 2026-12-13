@@ -1,5 +1,4 @@
-
-package com.nookaraju.pennywise.data.local.dao
+﻿package com.nookaraju.pennywise.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Query
@@ -10,9 +9,13 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface BudgetDao {
 
-    // Retrieve the current monthly budget
+    // Observe the current monthly budget
     @Query("SELECT * FROM budgets WHERE id = 1 LIMIT 1")
     fun getBudget(): Flow<BudgetEntity?>
+
+    // Retrieve the current budget directly
+    @Query("SELECT * FROM budgets WHERE id = 1 LIMIT 1")
+    suspend fun getCurrentBudget(): BudgetEntity?
 
     // Create or update the monthly budget
     @Upsert
