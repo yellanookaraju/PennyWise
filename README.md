@@ -404,3 +404,65 @@ respective licences and terms of use.
 - [Application Navigation](docs/Design/Application%20Navigation.md)
 - [Database Design](docs/Design/Database%20Design.md)
 - [Development Evidence Index](docs/Evidence/README.md)
+
+
+## Recommended Demonstration Environment
+
+The final application was successfully launched using
+the following Android emulator:
+
+- Device: Pixel 8 Pro
+- Android version: Android 16
+- System image: API 36, Google Play
+- Emulator name: PennyWise API 36
+
+The project uses compile SDK 37 and target SDK 37.
+The minimum supported Android SDK is API 24.
+
+## Final Demonstration Videos
+
+The following feature-specific recordings are prepared
+for the ICA presentation:
+
+| Video | Demonstrated functionality |
+|---|---|
+| 01_Core_Functionality.mp4 | Financial management and navigation |
+| 02_Camera_Receipt.mp4 | Camera receipt capture and storage |
+| 03_Biometric_Security.mp4 | Optional biometric protection |
+| 04_Offline_Cloud_Sync.mp4 | Offline operations and cloud synchronisation |
+
+The recordings are supplied separately with the ICA
+submission rather than being required to build the app.
+
+## Final Supporting Documentation
+
+The supporting documentation includes:
+
+- Five sprint plans in Word format.
+- Five sprint review drafts in Word format.
+- Six supporting testing and security reports.
+- Three technical design documents with rendered diagrams.
+- 112 development evidence screenshots from Sprints 2 to 5.
+- Four feature-specific demonstration recordings.
+
+Sprint 1 development history is supported by the
+initial sprint plan and GitHub commit history.
+
+Sprint review drafts remain subject to tutor validation.
+
+## ICA Submission Organisation
+
+The intended submission package contains:
+
+- README: Project information and setup instructions.
+- Source: Android application source and build configuration.
+- Documentation: Agile records, technical design and evidence.
+- Presentation: Microsoft PowerPoint presentation.
+- Demonstrations: Feature-specific MP4 recordings.
+
+The Firebase client configuration is required for a
+successful build. If it is not supplied with the
+submission, follow the Firebase Configuration section.
+
+Private service account keys, passwords and personal
+credentials must not be included in the submission.
