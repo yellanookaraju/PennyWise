@@ -466,3 +466,13 @@ submission, follow the Firebase Configuration section.
 
 Private service account keys, passwords and personal
 credentials must not be included in the submission.
+
+## Figma UI Design Evidence
+
+The Figma design evidence includes seven screenshots covering
+the interface overview, core financial screens, transaction
+entry and interactive prototype navigation.
+
+- [Figma Design Evidence](docs/Design/Figma/)
+- [Figma Design Documentation](docs/Design/Figma/Figma%20UI%20Design.docx)
+- [Original Figma Project](https://www.figma.com/design/WCApCDPhRRWco2TkaL7yPN/Pennywise?node-id=1-3)
